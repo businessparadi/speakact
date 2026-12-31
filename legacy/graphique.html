@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="fr">
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' file: 'unsafe-inline'; style-src 'unsafe-inline'">
+<title>SpeakAct : le marché</title>
+<style>
+  * { box-sizing: border-box; margin: 0 }
+  body { height: 100vh; display: grid; grid-template-columns: 1fr 340px; background: #0f1a24; color: #eef4f8; font: 15px/1.5 "Segoe UI Variable Text", "Segoe UI", sans-serif }
+  aside { padding: 28px 26px; background: #14222e; overflow: auto }
+  h1 { font-size: 26px; font-weight: 600; line-height: 1.2 }
+  #quand { color: #9db2c1; margin-bottom: 22px }
+  ol { list-style: none; padding: 0 }
+  li { margin-bottom: 16px }
+  li:last-child { padding-top: 16px; border-top: 1px solid #2b3e4d; font-weight: 600 }
+  @media (max-width: 760px) { body { grid-template-columns: 1fr; grid-template-rows: 60vh auto } }
+</style>
+<main id="g"></main>
+<aside><h1 id="nom">…</h1><p id="quand"></p><ol id="etapes"></ol></aside>
+<script src="lightweight-charts.js"></script>
+<script>
+  const L = LightweightCharts, id = n => document.getElementById(n)
+  const g = L.createChart(id('g'), { autoSize: true, layout: { background: { color: '#0f1a24' }, textColor: '#9db2c1', fontSize: 13 },
+    grid: { vertLines: { color: '#182835' }, horzLines: { color: '#182835' } }, timeScale: { timeVisible: true, borderColor: '#2b3e4d' }, rightPriceScale: { borderColor: '#2b3e4d' } })
+  const b = g.addSeries(L.CandlestickSeries, { upColor: '#3acd8c', downColor: '#f06860', wickUpColor: '#3acd8c', wickDownColor: '#f06860', borderVisible: false })
+  const ligne = (color, title) => g.addSeries(L.LineSeries, { color, title, lineWidth: 2, priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false, autoscaleInfoProvider: () => null })
+  const e50 = ligne('#19c8d6', 'moyenne 50'), e200 = ligne('#faa630', 'moyenne 200')
+  let lignes = [], avant = ''
+  const trait = (price, color, title, lineStyle = 2) => lignes.push(b.createPriceLine({ price, color, title, lineStyle, lineWidth: 1, axisLabelVisible: true }))
+  function montrer(d) {
+    const tout = JSON.stringify(d); if (tout === avant) return
+    const neuf = !avant || JSON.parse(avant).nom !== d.nom; avant = tout
+    const p = d.bougies.at(-1).close, n = p >= 1000 ? 1 : p >= 10 ? 2 : 5
+    b.applyOptions({ priceFormat: { type: 'price', precision: n, minMove: 10 ** -n } })
+    b.setData(d.bougies); e50.setData(d.e50); e200.setData(d.e200)
+    lignes.forEach(l => b.removePriceLine(l)); lignes = []
+    const pres = s => d.zones.filter(z => z.support === s).sort((x, y) => Math.abs(x.prix - p) - Math.abs(y.prix - p)).slice(0, 2)
+    pres(true).forEach(z => trait(z.prix, '#3acd8c', 'support ×' + z.touches)); pres(false).forEach(z => trait(z.prix, '#f06860', 'résistance ×' + z.touches))
+    if (d.ordre) { trait(d.ordre.entree, '#ffffff', 'entrée', 0); trait(d.ordre.stop, '#f06860', 'STOP', 0); trait(d.ordre.objectif, '#3acd8c', 'OBJECTIF', 0) }
+    if (neuf) g.timeScale().setVisibleLogicalRange({ from: d.bougies.length - 140, to: d.bougies.length + 8 })
+    id('nom').textContent = d.nom; id('quand').textContent = 'Bougies de 4 heures, lues à ' + d.heure
+    id('etapes').replaceChildren(...d.etapes.map(t => Object.assign(document.createElement('li'), { textContent: t })))
+  }
+  function relire() { const s = document.createElement('script'); s.src = 'donnees.js?' + Date.now(); s.onload = s.onerror = () => s.remove(); document.head.append(s) }
+  relire(); setInterval(relire, 5000)
+</script>
+</html>

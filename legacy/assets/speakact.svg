@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="6.5 6.5 51 51" role="img" aria-label="SpeakAct">
+  <!-- La même forme au repos que la classe Icone de skycraft.ps1 : une bulle d'eau, que la voix fait onduler. -->
+  <defs>
+    <linearGradient id="g" x1="0.25" y1="0" x2="0.75" y2="1"><stop stop-color="#19C8D6"/><stop offset="1" stop-color="#0868D8"/></linearGradient>
+    <radialGradient id="l"><stop stop-color="#C9FFF4" stop-opacity=".75"/><stop offset="1" stop-color="#C9FFF4" stop-opacity="0"/></radialGradient>
+    <linearGradient id="r" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#fff" stop-opacity=".8"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+    <clipPath id="c"><circle cx="32" cy="32" r="24"/></clipPath>
+  </defs>
+  <circle cx="32" cy="32" r="24" fill="url(#g)"/>
+  <g clip-path="url(#c)"><circle cx="37.9" cy="44.4" r="17" fill="url(#l)"/><ellipse cx="28.5" cy="19" rx="14" ry="7.5" fill="url(#r)" transform="rotate(-14 28.5 19.5)"/></g>
+  <circle cx="32" cy="32" r="24" fill="none" stroke="#fff" stroke-opacity=".84" stroke-width="2.2"/>
+</svg>

@@ -1,0 +1,21 @@
+name: Something doesn't work / Un problème
+description: Tell us what happened. French or English.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: "Please don't paste keys, passwords or private screenshots. For a security problem, use the Security tab instead."
+  - type: textarea
+    id: asked
+    attributes: { label: "What did you say or type? / Qu'as-tu demandé ?" }
+    validations: { required: true }
+  - type: textarea
+    id: happened
+    attributes: { label: "What happened, and what did you expect? / Que s'est-il passé ?" }
+    validations: { required: true }
+  - type: input
+    id: model
+    attributes: { label: "AI model / Modèle", placeholder: "Claude Haiku 5.5 with OpenRouter" }
+  - type: input
+    id: windows
+    attributes: { label: "Windows version / Version de Windows", placeholder: "Windows 11" }

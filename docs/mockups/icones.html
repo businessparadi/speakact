@@ -1,0 +1,39 @@
+<!doctype html><html lang="fr"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>SpeakAct : trois directions d'icône</title>
+<style>
+body{font:15px/1.5 "Segoe UI",sans-serif;margin:0;background:#f4f5f8;color:#141722}main{max-width:1180px;margin:auto;padding:28px 20px}
+h1{font-size:26px;margin:0 0 4px}h2{font-size:19px;margin:34px 0 4px}p{margin:0 0 12px;max-width:80ch}
+.fonds{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}.f{height:150px;border-radius:12px;position:relative;overflow:hidden}
+.clair{background:#fff;border:1px solid #d9dce6}.clair:before{content:"Rapport de décembre — Ventes, stocks, à faire lundi";position:absolute;left:16px;top:14px;color:#555;font-size:13px}
+.sombre{background:#15171d}.sombre:before{content:"def lancer(tache): # éditeur de code";position:absolute;left:16px;top:14px;color:#8fa3c7;font:13px Consolas}
+.jeu{background:linear-gradient(#72b4ff 0 52%,#5f9b3b 52% 60%,#7a5434 60%)}.jeu:before{content:"";position:absolute;width:60px;height:44px;left:30px;top:36px;background:#a06b3c;box-shadow:60px 0 #8d5d33,120px 0 #a06b3c}
+.i{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:4px}
+.p{background:rgba(18,22,34,.86);color:#fff;border-radius:99px;padding:3px 6px 3px 12px;font-size:12.5px;display:flex;gap:8px;align-items:center;white-space:nowrap;border:1px solid rgba(255,255,255,.35)}.p b{width:16px;height:16px;border-radius:50%;background:#fff;display:grid;place-items:center}.p b:after{content:"";width:6px;height:6px;background:#111}
+.etats{display:grid;grid-template-columns:repeat(7,1fr);gap:8px;margin-top:12px}.e{background:#dfe6f2;border-radius:10px;text-align:center;padding:12px 4px 8px;font-size:12.5px}.e small{display:block;color:#4b5266;font-size:11.5px;line-height:1.3}
+.t{display:flex;gap:22px;align-items:end;margin-top:12px;background:#fff;border-radius:10px;padding:12px 18px;flex-wrap:wrap}.t div{text-align:center;font-size:12px;color:#4b5266}
+svg{overflow:visible;filter:drop-shadow(0 1px 3px rgba(0,0,0,.45))}
+.rond{animation:r 1.6s infinite ease-out;transform-origin:center;transform-box:fill-box}.r2{animation-delay:.8s}@keyframes r{from{transform:scale(.7);opacity:.9}to{transform:scale(1.25);opacity:0}}
+.tourne{animation:t 1.3s infinite linear;transform-origin:32px 32px}@keyframes t{to{transform:rotate(360deg)}}
+.barre{animation:b .7s infinite alternate ease-in-out;transform-origin:center;transform-box:fill-box}@keyframes b{from{transform:scaleY(.45)}to{transform:scaleY(1)}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important}}@media(max-width:800px){.fonds{grid-template-columns:1fr}.etats{grid-template-columns:repeat(3,1fr)}}
+</style><main><h1>SpeakAct : trois directions d'icône</h1><p>Taille réelle : 48 px à l'écran, avec la tâche en trois mots et le bouton stop. Choisis A, B ou C.</p><div id="z"></div></main>
+<script>
+const D='M32 6C42 20 50 28 50 39a18 18 0 1 1-36 0C14 28 22 20 32 6Z';
+const W='fill="none" stroke="#fff" stroke-linecap="round" stroke-linejoin="round"';
+const M={q:'<path d="M27 33c0-7 11-7 11 0 0 4-5 4-5 8M33 47v.5" stroke-width="4.5" '+W+'/>',x:'<path d="M32 28v11M32 46v.5" stroke-width="5" '+W+'/>',p:'<path d="M27 32v14M37 32v14" stroke-width="5" '+W+'/>'};
+const A=(e,g='a')=>{const f=e=='eteint'?'fill="#8b93a7" opacity=".55"':`fill="url(#${g})"`;let s='';
+ if(e=='ecoute')s+='<circle class="rond" cx="32" cy="38" r="26" fill="none" stroke="#fff" stroke-width="3"/><circle class="rond r2" cx="32" cy="38" r="26" fill="none" stroke="#fff" stroke-width="3"/>';
+ if(e=='probleme')s+=`<path d="M30 9C21 22 14 29 14 39c0 8 5 14 12 17l5-13-7-8 6-26Z" fill="#c2413b" stroke="#fff" stroke-width="2.5"/><path d="M36 12c7 10 14 17 14 27 0 9-7 16-15 18l4-15-7-8 4-22Z" fill="#c2413b" stroke="#fff" stroke-width="2.5"/>`;
+ else s+=`<path d="${D}" ${f} stroke="#fff" stroke-width="2.5"/>`+(e!='eteint'?'<path d="M22 38c0 6 3 9 7 11" stroke-width="3" opacity=".8" '+W+'/>':'');
+ if(e=='travail')s+='<g class="tourne"><circle cx="32" cy="0" r="5" fill="#fff" stroke="#4b3fb5" stroke-width="2"/><circle cx="60" cy="48" r="3.5" fill="#fff"/></g>';
+ if(e=='besoin')s+=M.q; if(e=='pause')s+=M.p; return s};
+const B=(e,g='b')=>{const c=e=='eteint'?'#8b93a7':e=='probleme'?'#c2413b':`url(#${g})`;let s=`<rect x="5" y="5" width="54" height="54" rx="17" fill="${c}" stroke="#fff" stroke-width="2.5" ${e=='eteint'?'opacity=".55"':''}/>`;
+ const h={ecoute:[20,32,22],pret:[8,14,8],eteint:[5,5,5]}[e]; if(h)s+=h.map((v,i)=>`<rect ${e=='ecoute'?`class="barre" style="animation-delay:${-i*.25}s"`:''} x="${15+i*8}" y="${32-v/2}" width="5" height="${v}" rx="2.5" fill="#fff"/>`).join('')+'<path d="M42 24l9 8-9 8" stroke-width="4.5" '+W+'/>';
+ if(e=='travail')s+='<path class="tourne" d="M32 17a15 15 0 1 1-15 15" stroke-width="4" '+W+'/><path d="M27 25l11 7-11 7" stroke-width="5" '+W+'/>'; if(e=='besoin')s+='<g transform="translate(0,-6)">'+M.q+'</g>';if(e=='pause')s+='<g transform="translate(0,-7)">'+M.p+'</g>';if(e=='probleme')s+='<g transform="translate(0,-5)">'+M.x+'</g>';return s};
+const C=(e,g='c')=>{const c=e=='eteint'?'#8b93a7':e=='probleme'?'#c2413b':`url(#${g})`;let s=e=='eteint'?'<path d="M6 32c12 13 40 13 52 0" stroke-width="5" '+W+'/>':`<path d="M4 32C16 12 48 12 60 32 48 52 16 52 4 32Z" fill="${c}" stroke="#fff" stroke-width="2.5"/>`;
+ if(e=='pret')s+='<circle cx="32" cy="32" r="8" fill="#fff"/>';if(e=='ecoute')s+='<circle cx="32" cy="32" r="6" fill="#fff"/><circle class="rond" cx="32" cy="32" r="15" fill="none" stroke="#fff" stroke-width="3"/>';
+ if(e=='travail')s+='<g class="tourne"><path d="M32 20v-0M20 32a12 12 0 0 1 12-12M44 32a12 12 0 0 1-12 12" stroke-width="4.5" '+W+'/></g><circle cx="32" cy="32" r="4" fill="#fff"/>';
+ if(e=='besoin')s+='<g transform="translate(0,-6) ">'+M.q+'</g>';if(e=='pause')s+='<g transform="translate(0,-7)">'+M.p+'</g>';if(e=='probleme')s+='<g transform="translate(0,-5)">'+M.x+'</g>';return s};
+const svg=(f,e,n)=>`<svg width="${n}" height="${n}" viewBox="0 0 64 64"><defs><linearGradient id="a" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#b9adff"/><stop offset="1" stop-color="#5b46d8"/></linearGradient><linearGradient id="b" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#ff9d5c"/><stop offset="1" stop-color="#d5366f"/></linearGradient><linearGradient id="c" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#1fb58f"/><stop offset="1" stop-color="#0b5f78"/></linearGradient></defs>${f(e)}</svg>`;
+const E=[['eteint','Éteint','gris, sans reflet'],['pret','Prêt','immobile'],['ecoute','Écoute','bouge avec ta voix'],['travail','Travaille','quelque chose tourne'],['besoin','Besoin de toi','point d’interrogation'],['pause','En pause','deux barres'],['probleme','Problème','forme cassée ou « ! »']];
+z.innerHTML=[['A. La goutte (recommandée)','Une goutte d’eau. C’est déjà le caractère de SpeakAct (verre, eau). Quand il écoute, elle fait des ronds dans l’eau ; quand il travaille, des gouttelettes tournent autour ; en cas de problème, elle se fend.',A],['B. Parole puis action','Des barres de voix qui deviennent une flèche : « You speak. It acts. » La plus explicite, mais plus proche d’une icône d’application que d’une présence.',B],['C. L’iris','Un œil, car SpeakAct voit ton écran. Honnête, mais peut donner l’impression d’être surveillé.',C]].map(([t,p,f])=>`<h2>${t}</h2><p>${p}</p><div class="fonds">${['clair','sombre','jeu'].map((c,i)=>`<div class="f ${c}"><div class="i">${svg(f,['ecoute','travail','pret'][i],48)}<span class="p">${['J’écoute','Ouvrir le Bloc-notes','Prêt'][i]}<b></b></span></div></div>`).join('')}</div><div class="etats">${E.map(([e,n,d])=>`<div class="e">${svg(f,e,44)}<br><strong>${n}</strong><small>${d}</small></div>`).join('')}</div><div class="t">${[16,24,32,48,256].map(n=>`<div>${svg(f,'pret',n==256?128:n)}<br>${n==256?'256 (réduit)':n} px</div>`).join('')}</div>`).join('');
+</script></html>

@@ -1,0 +1,8 @@
+name: An idea / Une idée
+description: What should SpeakAct do for you?
+labels: [enhancement]
+body:
+  - type: textarea
+    id: idea
+    attributes: { label: "What would you like to say to SpeakAct, and what should it do? / Que voudrais-tu lui demander ?" }
+    validations: { required: true }
