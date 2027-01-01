@@ -168,7 +168,7 @@ class Fenetre : Form {
             P.Etiq(c, cartes[i][0], 18, 18, P.Demi(12.5f), P.Texte);
             P.Para(c, cartes[i][1], 18, 50, 210, P.F(10), P.Gris);
         }
-        cDemarrage = new Case("Lancer SpeakAct avec Windows", false); cDemarrage.Location = new Point(50, 330); page.Controls.Add(cDemarrage);
+        cDemarrage = new Case("Ctrl+Alt prêt dès l'allumage du PC", false); cDemarrage.Location = new Point(50, 330); page.Controls.Add(cDemarrage);
         cBureau = new Case("Créer un raccourci sur le Bureau"); cBureau.Location = new Point(50, 362); page.Controls.Add(cBureau);
         P.Para(page, "Installé dans ton dossier utilisateur, sans droits administrateur. Le moteur open source Freefall est installé s'il manque : Windows te demandera ton accord une fois. Licence MIT.",
             50, 410, 520, P.F(9.5f), P.Gris);
@@ -242,6 +242,8 @@ class Fenetre : Form {
                     if (p.StartTime.ToUniversalTime().Ticks == ticks) { p.Kill(); p.WaitForExit(5000); }
         } catch { }
         try { File.Delete(verrou); } catch { }
+        // Le veilleur (il attend seulement la touche) s'arrête à ce signe.
+        try { EventWaitHandle f; if (EventWaitHandle.TryOpenExisting(@"Local\SpeakActVeilleurFin", out f)) { using (f) f.Set(); Mutex v; for (int i = 0; i < 50 && Mutex.TryOpenExisting(@"Local\SpeakActVeilleur", out v); i++) { v.Dispose(); Thread.Sleep(100); } } } catch { }
         Mutex m;
         if (Mutex.TryOpenExisting(@"Local\SkyCraftCtrlEspace", out m)) {
             m.Dispose();
@@ -257,7 +259,7 @@ class Fenetre : Form {
         Directory.CreateDirectory(Path.Combine(Dir, "runs"));
         Ecrire("skycraft.ps1", Path.Combine(Dir, "skycraft.ps1"), false);
         Ecrire("lanceur.py", Path.Combine(Dir, "lanceur.py"), false);
-        foreach (string f in new[] { "cible.py", "reflexes.py", "remplacant.py", "approbations.py", "ordinaires.py", "messages.py", "marche.py", "bourse.py", "graphique.html", "lightweight-charts.js", "remplacant-opencode.js", "concat.py", "studio.py", "voixoff.py", "montage.py", "realisateur.py", "montage-guide.md", "mission.txt", "ecoute.py", "install-voix.ps1", "requirements-voix.txt" }) Ecrire(f, Path.Combine(Dir, f), false);
+        foreach (string f in new[] { "cible.py", "reflexes.py", "directs.py", "remplacant.py", "approbations.py", "ordinaires.py", "messages.py", "marche.py", "bourse.py", "graphique.html", "lightweight-charts.js", "remplacant-opencode.js", "concat.py", "studio.py", "voixoff.py", "montage.py", "realisateur.py", "montage-guide.md", "mission.txt", "ecoute.py", "install-voix.ps1", "requirements-voix.txt" }) Ecrire(f, Path.Combine(Dir, f), false);
         Ecrire("uninstall.ps1", Path.Combine(Dir, "uninstall.ps1"), false);
         Ecrire("skycraft-64.png", Path.Combine(Dir, "skycraft-64.png"), false);
         Ecrire("skycraft.ico", Path.Combine(Dir, "skycraft.ico"), false);
@@ -296,7 +298,7 @@ class Fenetre : Form {
         string cfg = Test ? Path.Combine(Dir, "config.toml") : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), @".config\freefall\config.toml");
         Ecrire("config.toml", cfg, true);
     }
-    static void Lien(string chemin, string cible, string args, string dossier, string icone, string touche = null) {
+    static void Lien(string chemin, string cible, string args, string dossier, string icone) {
         Type t = Type.GetTypeFromProgID("WScript.Shell"); object sh = Activator.CreateInstance(t);
         object lnk = t.InvokeMember("CreateShortcut", BindingFlags.InvokeMethod, null, sh, new object[] { chemin });
         Type lt = lnk.GetType();
@@ -305,8 +307,7 @@ class Fenetre : Form {
         lt.InvokeMember("WorkingDirectory", BindingFlags.SetProperty, null, lnk, new object[] { dossier });
         lt.InvokeMember("WindowStyle", BindingFlags.SetProperty, null, lnk, new object[] { 7 });
         lt.InvokeMember("IconLocation", BindingFlags.SetProperty, null, lnk, new object[] { icone });
-        lt.InvokeMember("Description", BindingFlags.SetProperty, null, lnk, new object[] { "SpeakAct (F8)" });
-        if (touche != null) lt.InvokeMember("Hotkey", BindingFlags.SetProperty, null, lnk, new object[] { touche });
+        lt.InvokeMember("Description", BindingFlags.SetProperty, null, lnk, new object[] { "SpeakAct (Ctrl+Alt)" });
         lt.InvokeMember("Save", BindingFlags.InvokeMethod, null, lnk, null);
     }
     static string ArgumentsLien(string chemin) {
@@ -330,9 +331,9 @@ class Fenetre : Form {
         // SpeakAct.exe s'allume en une seconde. S'il n'a pas pu etre prepare, les raccourcis gardent PowerShell.
         if (!Test) try { ProcessStartInfo i = new ProcessStartInfo(Ps, ArgsBarre + " -Preparer"); i.UseShellExecute = false; i.CreateNoWindow = true; using (Process p = Process.Start(i)) p.WaitForExit(120000); } catch { }
         string exe = Path.Combine(Dir, "SpeakAct.exe"); bool rapide = File.Exists(exe); string cible = rapide ? exe : Ps, args = rapide ? "\"" + Path.Combine(Dir, "skycraft.ps1") + "\"" : ArgsBarre;
-        Lien(Path.Combine(prog, "SpeakAct.lnk"), cible, args, Dir, ico, "F8");   // allume et eteint
+        Lien(Path.Combine(prog, "SpeakAct.lnk"), cible, args, Dir, ico);
         string st = Path.Combine(dem, Test ? "SpeakAct-demarrage.lnk" : "SpeakAct.lnk");
-        if (demarrage) Lien(st, cible, args + (rapide ? " --discret" : ""), Dir, ico); else if (File.Exists(st)) File.Delete(st);
+        if (demarrage) Lien(st, cible, args + (rapide ? " --veille" : ""), Dir, ico); else if (File.Exists(st)) File.Delete(st);
         if (bureau) Lien(Path.Combine(bur, Test ? "SpeakAct-bureau.lnk" : "SpeakAct.lnk"), cible, args, Dir, ico);
     }
     static void Desinstallation() {

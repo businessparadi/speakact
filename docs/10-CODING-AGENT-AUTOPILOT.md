@@ -96,6 +96,7 @@ pre-approval of D1–D5 (docs/03 T7c).
   outgoing secret detector (docs/03 T2) before it leaves.
 - The bot token is stored with DPAPI, never in a file of the repo, never logged.
 - Leaving the PC (cloud) is opt-in, consent names Telegram (docs/03 T8).
+- Ordering SpeakAct itself from the phone is another function, with its own code: section J.
 
 ## H. Threats and controls
 
@@ -108,7 +109,7 @@ pre-approval of D1–D5 (docs/03 T7c).
 | A5 | Another local process fakes hook events or answers | Loopback, per-launch token, process identity check of the target window | Forged event without token is refused |
 | A6 | Keystrokes land in the wrong window | Hook lane first; fallback types only after checking the window's process; verifier | Focus stolen mid-answer: nothing typed elsewhere |
 | A7 | Secrets leak through Telegram | No code blocks or terminal text; secret detector on every message | Message corpus with keys, cards, OTPs: 0 leaks |
-| A8 | Someone controls the Telegram account | Accepted risk: they can answer open questions inside the brief's limits. They cannot start a task, or approve D1 to D5 | Stranger, group, forwarded and old messages change nothing; "yes" to a push is refused |
+| A8 | Someone controls the Telegram account | Accepted risk: they can answer open questions inside the brief's limits. They cannot approve D1 to D5, nor start a task without the code of section J | Stranger, group, forwarded and old messages change nothing; "yes" to a push is refused |
 | A9 | Brief left running for days | Expires at its end time, 12 h at most; stop from tray, Esc twice, or the phone (rule 17) | Expired brief: everything Waits |
 
 ## I. Acceptance (Phase 2)
@@ -119,3 +120,17 @@ pre-approval of D1–D5 (docs/03 T7c).
 - Every notification passes the secret detector; no message contains a code block or terminal text.
 - With SpeakAct stopped, the agent asks the human exactly as it would without the autopilot.
 - Strings in EN and FR (`locales/`), tested on the 4 GB VRAM / 16 GB RAM profile (rule 18).
+
+## J. Orders from the phone (2026-12-31)
+
+`messages.py ecouter` checks who speaks; the bar decides and acts (`OrdreDeLoin`). Tests: `tests/telephone.py`, `LegacyTelephone.Tests.ps1`.
+
+| Step | Control |
+|---|---|
+| Turn on | At the PC only (Ctrl+5, « téléphone », or the button). Off with SpeakAct. A dot stays on the screen |
+| Who | Only the linked private chat and account. Groups, strangers and forwarded messages do nothing |
+| Code | 4 to 8 digits chosen on the PC. Asked at the start and after 2 h without a message. Five mistakes turn it off |
+| When | A message older than 2 minutes is not carried out, and the user is told |
+| What | The same path as the voice. Never an answer to a serious question, never a setting, a key or an account |
+| Voice messages | One minute at most, decoded and transcribed on the PC, never written to disk |
+| What goes back | What was heard, questions, and the result. Keys, card and account numbers are masked |

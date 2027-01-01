@@ -109,7 +109,8 @@ email, chat and social accounts · the PC itself (files, settings) · the signin
 - Terminal and tool output are untrusted data; answers come only from the owner's brief, which expires (12 h at most).
 - Hook events reach SpeakAct only over loopback with the per-launch token; if SpeakAct is off, the agent asks as usual.
 - Telegram messages carry no code blocks or terminal text and pass the secret detector. A reply can answer an open question of
-  the coding agent, never approve a reserved action (`docs/10` G).
+  the coding agent, never approve a reserved action (`docs/10` G). Orders from the phone need the user's code, are refused after
+  2 minutes, and have fewer rights than the voice (`docs/10` J).
 - Accepted risk: a malicious or made-up package can be installed while the owner is away; reduced by a non-blocking
   registry check, a log and a warning, not prevented. Tests A1–A9 in docs/10 H.
 

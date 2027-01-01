@@ -11,7 +11,8 @@
 #  - Bouton « ? » : comment ca marche + la liste des modeles installes, avec un bouton Supprimer.
 #  - Pendant une tache tout disparait, sauf une goutte qui dit que l'IA regarde l'ecran ; elle s'ouvre pour une question ou le resultat.
 #  - Il pose ses questions a voix haute. Action ordinaire : on repond a la voix. Envoi, paiement, suppression... : touche Entree.
-#  - F8 (raccourci du menu Demarrer) l'allume et ecoute aussitot ; F8 encore l'eteint. Eteint, rien ne tourne.
+#  - Ctrl+Alt l'allume et il ecoute aussitot ; Ctrl+Alt encore l'eteint. Eteint, seul un petit programme attend cette touche : ni micro, ni IA.
+#  - Ctrl+1 montage, Ctrl+2 trading, Ctrl+3 me remplacer, Ctrl+4 explique mon ecran. Toutes se changent (rouage, « Raccourcis »).
 #  - Il reste dans la conversation jusqu'a « c'est bon » ou « ferme », ou apres 15 minutes sans rien lui demander.
 #  - Ctrl+Espace pendant qu'il travaille = l'arreter. Echap deux fois marche aussi.
 # Reglages : %LOCALAPPDATA%\SkyCraft (modele.txt, consentement.txt, consignes.txt, tokens.txt, conversations\, runs\, fonts\).
@@ -201,7 +202,8 @@ public class Verre {
         try { return SetWindowDisplayAffinity(f.Handle, 0x11); } catch { return false; }
     }
     static Bitmap CapturerEcran(Rectangle r) {
-        Bitmap b = new Bitmap(r.Width, r.Height, PixelFormat.Format32bppRgb);
+        Bitmap b = new Bitmap(r.Width, r.Height, PixelFormat.Format32bppRgb); string decor = Environment.GetEnvironmentVariable("SPEAKACT_DECOR");
+        if (!string.IsNullOrEmpty(decor)) { using (Graphics g = Graphics.FromImage(b)) using (Bitmap d = new Bitmap(decor)) g.DrawImage(d, new Rectangle(-r.X, -r.Y, d.Width, d.Height)); return b; }   // tournage : filmee, la barre se verrait elle-meme
         using (Graphics g = Graphics.FromImage(b)) g.CopyFromScreen(r.Location, Point.Empty, r.Size);
         return b;
     }
@@ -1337,7 +1339,7 @@ public class LigneModele : PanneauRond {
 
 public class FenetreReglages : FenetreRonde {
     ComboBox cbF, cbM, cbLm; TextBox txtCle; Label etat, lblMachine, lblCloud, lblLm, lblOmni; Panel pCle, pLocal, pCloud, pLm, pOmni; Panel listeLocale, listeCloud;
-    public bool Ok; string choixLocal, choixCloud; bool occupe, annuler; int vitesse;
+    public bool Ok, Touches, Tel; string choixLocal, choixCloud; bool occupe, annuler; int vitesse;
     Dictionary<string, long> installes = new Dictionary<string, long>();
     List<LigneModele> lignes = new List<LigneModele>();
     static readonly string[] Choix = { "OpenRouter  ·  clé API (le plus simple)", "Anthropic  ·  clé API", "OpenAI  ·  clé API",
@@ -1350,7 +1352,7 @@ public class FenetreReglages : FenetreRonde {
         Size = new Size(680, 660);
         Location = Ui.SousOuCentre(this, parent);
         Ui.Etiq(this, "Réglages de SpeakAct", 26, 20, Police.Gras(16), Ui.Texte);
-        BoutonFermer();
+        BoutonFermer(); Pastille rac = new Pastille(); rac.Text = "Raccourcis"; rac.Size = new Size(116, 32); rac.Location = new Point(496, 18); rac.Cursor = Cursors.Hand; rac.Font = Police.Moyen(9f); rac.Click += delegate { Touches = true; Close(); }; Controls.Add(rac); Pastille tl = new Pastille(); tl.Text = "Mon téléphone"; tl.Size = new Size(126, 32); tl.Location = new Point(362, 18); tl.Cursor = Cursors.Hand; tl.Font = Police.Moyen(9f); tl.Click += delegate { Tel = true; Close(); }; Controls.Add(tl);
         string spec = Reglages.Spec();
 
         Ui.Etiq(this, "Avec quoi SpeakAct réfléchit-il ?", 28, 68, Police.Moyen(9.5f), Ui.Gris);
@@ -1602,17 +1604,18 @@ public class FenetreAide : FenetreRonde {
         BoutonFermer(); Bouton("Redémarrer", 404, 116, () => Redemarrer = true); Bouton("Quitter", 530, 96, () => Quitter = true);
         contenu = new ListeVerre(); contenu.Location = new Point(10, 64); contenu.Size = new Size(Width - 20, Height - 80);
         Controls.Add(contenu);
-        int y = 4; int L = 620;
+        int y = 4; int L = 620; Dictionary<string, string> k = Raccourcis.Lire();
         y = Section("C'est quoi ?", "Une IA qui utilise ton ordinateur à ta place. Tu écris (ou dictes) une tâche, la barre disparaît, et SpeakAct regarde ton écran, clique et tape jusqu'à ce que ce soit fait.", y, L);
         y = Section("Comment l'utiliser",
-            "•  F8 : je m'allume et je t'écoute. F8 encore : je m'éteins, et rien ne tourne\n" +
+            "•  " + Raccourcis.Nom(k["voix"]) + " : je m'allume et je t'écoute. Encore une fois : je m'éteins, micro fermé\n" +
+            "•  " + Raccourcis.Nom(k["montage"]) + " montage vidéo, " + Raccourcis.Nom(k["bourse"]) + " trading, " + Raccourcis.Nom(k["remplacant"]) + " me remplacer, " + Raccourcis.Nom(k["expliquer"]) + " explique mon écran, " + Raccourcis.Nom(k["telephone"]) + " mon téléphone. Pour les changer : rouage, puis « Raccourcis »\n" +
             "•  Parle normalement, je reste dans la conversation. « Stop » arrête la tâche. « C'est bon » ou « ferme » m'éteint. Sans demande pendant 15 minutes, je m'éteins seul\n" +
             "•  Un mot suffit : « robot » (je te remplace), « Bitcoin », « trade », « surveille », « bilan », « trading » (tes comptes), « aide »\n" +
             "•  Ta voix est comprise sur ce PC. Si une vidéo joue, commence par « SpeakAct »\n" +
-            "•  Ctrl+Espace : ouvrir la barre pour écrire\n" +
+            "•  " + Raccourcis.Nom(k["barre"]) + " : ouvrir la barre pour écrire\n" +
             "•  Entrée : lancer la tâche. Tout disparaît, sauf une petite goutte en bas : elle dit que l'IA regarde ton écran\n" +
             "•  Avant un envoi, un paiement ou une suppression, il te demande toujours : Entrée = oui, N = non\n" +
-            "•  Ctrl+Espace pendant une tâche : tout arrêter (Échap deux fois marche aussi)\n" +
+            "•  " + Raccourcis.Nom(k["barre"]) + " pendant une tâche : tout arrêter (Échap deux fois marche aussi)\n" +
             "•  Mémoire : la tâche suivante reprend la conversation ; « + Nouvelle » repart de zéro, « Historique » rouvre une ancienne conversation\n" +
             "•  Tire la barre par son bord pour la déplacer", y, L);
         y = Section("Quel modèle choisir ? (le rouage ⚙)",
@@ -1981,7 +1984,7 @@ public class FenetreRemplacant : FenetreRonde {
         ok = Bouton("Activer", 444, 450, 150, Activer); ok.Remplissage = Color.FromArgb(92, 72, 230); ok.Contour = Color.FromArgb(130, 108, 255); ok.Survol = Color.FromArgb(112, 92, 250);
         stop = Bouton("Arrêter", 324, 450, 110, Arreter); defaire = Bouton("Annuler la suppression", 26, 450, 220, Defaire);
         etat = Ui.Etiq(this, "", 26, 496, Police.F(9.5f), Ui.Texte); etat.AutoSize = false; etat.Size = new Size(568, 102); etat.UseMnemonic = false;
-        Bouton("Me prévenir sur Telegram…", 26, 604, 230, delegate { using (FenetreTelegram f = new FenetreTelegram(this, python)) f.ShowDialog(this); });
+        Bouton("Mon téléphone (Telegram)…", 26, 604, 230, delegate { using (FenetreTelegram f = new FenetreTelegram(this, python)) f.ShowDialog(this); });
         Bouton("Trading…", 266, 604, 120, delegate { using (FenetreBourse f = new FenetreBourse(this, python)) f.ShowDialog(this); });
         note.Text = Remplacant.MissionType(); List<Dictionary<string, object>> l = Remplacant.Missions(); if (l.Count > 0) { projet.Text = (string)l[0]["projet"]; note.Text = ((string)l[0]["note"]).Replace("\r", "").Replace("\n", "\r\n"); modifier = Equals(l[0]["modifier"], true); }
         KeyPreview = true; KeyDown += (s, e) => { if (e.KeyCode == Keys.Escape) Close(); }; Maj();
@@ -2022,8 +2025,9 @@ public static class Bourse {
     public static string Texte(Dictionary<string, object> r, string nom) { object v; return r.TryGetValue(nom, out v) ? v as string ?? "" : ""; }
     public static bool Vrai(Dictionary<string, object> r, string nom) { object v; return r.TryGetValue(nom, out v) && Equals(v, true); }
     // Dans sa propre fenetre d'Edge, sans barre d'adresse ; sinon le navigateur habituel.
+    public static string Dossier = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "SkyCraft");   // celui ou bourse.py ecrit
     public static void OuvrirGraphique() {
-        string page = Path.Combine(Reglages.Dir, @"graphique\graphique.html"); if (!File.Exists(page)) return;
+        string page = Path.Combine(Dossier, @"graphique\graphique.html"); if (!File.Exists(page)) return;
         string edge = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86), @"Microsoft\Edge\Application\msedge.exe");
         ProcessStartInfo i = File.Exists(edge) ? new ProcessStartInfo(edge, "--app=\"" + new Uri(page).AbsoluteUri + "\"") : new ProcessStartInfo(page); i.UseShellExecute = true; Process.Start(i);
     }
@@ -2068,12 +2072,12 @@ public class FenetreBourse : FenetreRonde {
     }
 }
 public class FenetreTelegram : FenetreRonde {
-    TextBox cle; Label etat; Pastille relier, essayer, oublier; readonly string python;
+    TextBox cle, code; Label etat; Pastille relier, essayer, oublier, allumer; readonly string python; public bool Allumer;
     Pastille Bouton(string texte, int x, int y, int l, Action clic) { Pastille p = new Pastille(); p.Text = texte; p.Size = new Size(l, 36); p.Location = new Point(x, y); p.Cursor = Cursors.Hand; p.Font = Police.Moyen(9.5f); p.Click += delegate { clic(); }; Controls.Add(p); return p; }
     public FenetreTelegram(Form parent, string py) {
-        python = py; Size = new Size(540, 420); Location = new Point(parent.Left + (parent.Width - Width) / 2, parent.Top + 60); Text = "SpeakAct : me prévenir sur Telegram";
-        Ui.Etiq(this, "Me prévenir sur Telegram", 26, 20, Police.Gras(14), Ui.Texte); BoutonFermer();
-        Ui.Paragraphe(this, "SpeakAct t'écrit quand ton agent t'attend, a fini, installe ou supprime. Réponds à ses questions ici ou sur Telegram. Le nom du projet et le texte des questions passent par Telegram, jamais les blocs de code. Envoyer, payer ou supprimer se décide sur le PC.", 26, 60, 488, Police.F(9.5f), Ui.Gris);
+        python = py; Size = new Size(540, 640); Location = Ui.SousOuCentre(this, parent); Text = "SpeakAct : mon téléphone";
+        Ui.Etiq(this, "Mon téléphone", 26, 20, Police.Gras(14), Ui.Texte); BoutonFermer();
+        Ui.Paragraphe(this, "Parle à SpeakAct depuis Telegram, il agit sur ce PC. Il t'écrit aussi quand ton agent t'attend ou a fini. Tes messages et ses réponses passent par Telegram ; ta voix est comprise sur ce PC. Envoyer, payer ou supprimer se décide toujours ici.", 26, 60, 488, Police.F(9.5f), Ui.Gris);
         Ui.Paragraphe(this, "1. Ouvre BotFather et envoie /newbot. Choisis un nom, puis un nom qui finit par « bot ».\n2. Il te donne une clé. Copie-la et colle-la ici.\n3. Clique sur Relier, puis sur Démarrer dans Telegram.", 26, 142, 488, Police.F(10f), Ui.Texte);
         cle = new TextBox(); cle.UseSystemPasswordChar = true; cle.BorderStyle = BorderStyle.FixedSingle; cle.BackColor = Ui.Champ; cle.ForeColor = Ui.Texte; cle.Font = Police.F(10.5f); cle.Location = new Point(26, 250); cle.Size = new Size(488, 28); Controls.Add(cle);
         Bouton("Ouvrir BotFather", 26, 294, 150, delegate { Ouvrir("https://t.me/BotFather"); });
@@ -2081,7 +2085,17 @@ public class FenetreTelegram : FenetreRonde {
         essayer = Bouton("Essayer", 186, 294, 100, delegate { EnFond("essayer", "", r => Dire(r == "ok" ? "Message envoyé : regarde ton téléphone." : r)); });
         oublier = Bouton("Oublier", 296, 294, 100, delegate { EnFond("oublier", "", r => Maj()); });
         etat = Ui.Etiq(this, "", 26, 346, Police.F(9.5f), Ui.Texte); etat.AutoSize = false; etat.Size = new Size(488, 56); etat.UseMnemonic = false;
+        Ui.Etiq(this, "Me parler depuis le téléphone", 26, 414, Police.Demi(12), Ui.Texte);
+        Ui.Paragraphe(this, "Choisis un code de 4 à 8 chiffres. SpeakAct le demande dans Telegram avant d'obéir : ainsi, quelqu'un qui prend ton téléphone ne commande pas ton PC. Ne reprends pas le code de ta carte.", 26, 444, 488, Police.F(9.5f), Ui.Gris);
+        code = new TextBox(); code.UseSystemPasswordChar = true; code.MaxLength = 8; code.AccessibleName = "Code du téléphone"; code.BorderStyle = BorderStyle.FixedSingle; code.BackColor = Ui.Champ; code.ForeColor = Ui.Texte; code.Font = Police.F(13f); code.Location = new Point(26, 522); code.Size = new Size(150, 32); Controls.Add(code);
+        allumer = Bouton("Écouter mon téléphone", 304, 520, 210, Ouvrir); allumer.Remplissage = Color.FromArgb(92, 72, 230); allumer.Contour = Color.FromArgb(130, 108, 255); allumer.Survol = Color.FromArgb(112, 92, 250);
+        Ui.Etiq(this, "Ensuite, une touche suffit : " + Raccourcis.Nom(Raccourcis.Lire()["telephone"]) + ".", 26, 578, Police.F(9.5f), Ui.Gris);
         KeyPreview = true; KeyDown += (s, e) => { if (e.KeyCode == Keys.Escape) Close(); }; Shown += delegate { Maj(); };
+    }
+    // Le code ne sert qu'une fois ici : seule son empreinte est gardee, chiffree par Windows. Vide : celui d'avant.
+    void Ouvrir() {
+        string t = code.Text; code.Text = ""; Action fini = () => EnFond("telephone", "", r => { if (r.Length == 0) { Allumer = true; Close(); } else Dire(r == "relier" ? "Relie d'abord ton Telegram, au-dessus." : "Choisis un code."); });
+        if (t.Length == 0) fini(); else EnFond("code", t, r => { if (r == "ok") fini(); else Dire(r); });
     }
     static void Ouvrir(string lien) { ProcessStartInfo i = new ProcessStartInfo(lien); i.UseShellExecute = true; Process.Start(i); }
     void Dire(string t) { etat.Text = t; relier.Enabled = true; }
@@ -2168,8 +2182,16 @@ public static class Paroles {
     static readonly Regex Liant = new Regex(@"^(?:(?:et|puis|ensuite|après|alors|maintenant|d'accord|ok|okay|attends|en fait|plutôt|non|no|now|then|and|also|actually|wait|please)[\s,]+)*", O);
     static readonly Regex Ordre = new Regex(@"^(?:ouvre[sz]?|ouvrir|va|vas|allez|clique[sz]?|cherche[sz]?|chercher|écri[st]|écrire|écrivez|tape[sz]?|ferme[sz]?|lance[sz]?|mets|met|mettez|montre[sz]?|explique|trouve|copie|colle|descends|monte|défile|reviens|retourne|sélectionne|supprime|envoie|crée|fais|joue|télécharge|réponds|enregistre|traduis|résume|lis|remplis|ajoute|change|remplace|continue|recommence|reprends|regarde|utilise|choisis|active|désactive|baisse|augmente|coupe|renomme|déplace|dessine|entoure|efface|analyse|calcule|achète[sz]?|vends|surveille|organise|trie|prépare|publie|poste|vérifie|corrige|teste|installe|imprime|partage|commence|passe|arrête|stoppe|éteins|allume|agrandis|réduis|zoome|coche|décoche|appuie|glisse|compare|modifie|améliore|génère|c'est quoi|qu'est-ce que c'est|à quoi sert|"
         + @"open|go|click|search|find|write|type|close|launch|start|put|show|explain|copy|paste|scroll|select|delete|send|create|make|play|download|reply|save|translate|summarize|read|fill|add|change|replace|continue|use|choose|turn|rename|move|draw|circle|erase|look|analyze|buy|sell|check|fix|stop|pause|print|share|install|compare|edit)\b", O);
-    static readonly Regex Mot = new Regex(@"^(?:(?:mode )?robot|aide|commandes|help|continue)$", O);   // un seul mot suffit
+    static readonly Regex Mot = new Regex(@"^(?:(?:mode )?(?:robot|montage|trading|remplaçant)|mode (?:normal|général)|(?:mon |le )?(?:téléphone|phone)|(?:mes |les )?raccourcis|shortcuts|aide|commandes|help|continue)$", O);   // un seul mot suffit
     static readonly Regex Demande = new Regex(@"\b(?:peux-tu|tu peux|pourrais-tu|tu pourrais|est-ce que tu peux|je veux que tu|je voudrais que tu|j'aimerais que tu|can you|could you|i want you to|i'd like you to)\b", O);
+
+    static readonly Regex Question = new Regex(@"^(?:quel(?:le)?s?|qui|où|quand|comment|pourquoi|combien|est-ce que|c'est quoi|qu'est-ce que|what|which|who|where|when|how|why)\b", O);
+    // Prise pour un ordre seulement parce qu'on se parlait deja : rien dans ses mots ne dit qu'elle est pour nous.
+    public static bool Libre(string texte) {
+        string t = Propre(texte), nu = Fin.Replace(t, "");
+        return !Nom.IsMatch(t) && !Bourse.Court.IsMatch(nu) && !Mot.IsMatch(nu) && !Demande.IsMatch(t) && !Ordre.IsMatch(t.Substring(Liant.Match(t).Length)) && !(Question.IsMatch(t) && Mots(t) <= 14);
+    }
+    public static bool Courte(string t) { return Mots(Propre(t)) <= 8; }
 
     // adresse : l'utilisateur vient d'ouvrir la session, ou SpeakAct vient de finir. sonDuPC : une video ou un appel joue.
     public static Sens Lire(string texte, bool adresse, bool sonDuPC, out string consigne) {
@@ -2246,6 +2268,216 @@ public class ToucheWinH : IDisposable {
     public void Dispose() { if (boucle != null) boucle.ExitThread(); }
 }
 
+// Les touches de SpeakAct. Chacune se change (FenetreRaccourcis) et vaut partout dans Windows. Ctrl+Alt, sans autre touche, passe par un
+// crochet clavier ; les autres par Windows lui-meme. Aucune touche n'est retenue ni ecrite.
+public static class Raccourcis {
+    public static readonly string[] Ids = { "voix", "barre", "montage", "bourse", "remplacant", "expliquer", "telephone" };
+    public static readonly string[] Noms = { "Allumer SpeakAct", "Montrer la barre", "Montage vidéo", "Trading", "Me remplacer", "Explique mon écran", "Mon téléphone" };
+    public static readonly string[] Aides = { "Il t'écoute aussitôt. Encore une fois : il s'éteint.", "Pour écrire. Pendant une tâche : tout arrêter.", "Il écoute quelle vidéo monter.", "Il écoute quel marché regarder.", "Il demande quel projet continuer.", "Il lit l'écran devant toi et te l'explique.", "Il écoute ton téléphone. Encore une fois : il arrête." };
+    static readonly string[] Defauts = { "ctrl+alt", "ctrl+Space", "ctrl+D1", "ctrl+D2", "ctrl+D3", "ctrl+D4", "ctrl+D5" };
+    public static string Defaut(string id) { return Defauts[Array.IndexOf(Ids, id)]; }
+    static string Fichier { get { return Path.Combine(Reglages.Dir, "raccourcis.txt"); } }
+    // Une ligne par action : id=touches. Vide : aucune touche. Une ligne illisible laisse la touche de depart.
+    public static Dictionary<string, string> Lire() {
+        Dictionary<string, string> d = new Dictionary<string, string>(); for (int i = 0; i < Ids.Length; i++) d[Ids[i]] = Defauts[i];
+        try { foreach (string l in File.ReadAllLines(Fichier)) { int k = l.IndexOf('='); if (k < 1) continue; string id = l.Substring(0, k).Trim(), v = l.Substring(k + 1).Trim(); if (d.ContainsKey(id) && (v.Length == 0 || Probleme(v) == null)) d[id] = v; } } catch { }
+        return d;
+    }
+    public static void Ecrire(Dictionary<string, string> d) {
+        List<string> l = new List<string>(); foreach (string id in Ids) l.Add(id + "=" + d[id]);
+        Directory.CreateDirectory(Reglages.Dir); File.WriteAllLines(Fichier, l.ToArray());
+    }
+    // mods : 1 Alt, 2 Ctrl, 4 Maj, 8 Windows (les valeurs de RegisterHotKey). touche None : des touches comme Ctrl+Alt, seules.
+    public static bool Decouper(string s, out uint mods, out Keys touche) {
+        mods = 0; touche = Keys.None; if (string.IsNullOrEmpty(s)) return false;
+        foreach (string p in s.Split('+')) {
+            if (p == "alt") mods |= 1; else if (p == "ctrl") mods |= 2; else if (p == "maj") mods |= 4; else if (p == "win") mods |= 8;
+            else { if (touche != Keys.None) return false; try { touche = (Keys)Enum.Parse(typeof(Keys), p); } catch { return false; } }
+        }
+        return true;
+    }
+    public static string Assembler(uint mods, Keys t) { List<string> l = new List<string>(); if ((mods & 2) != 0) l.Add("ctrl"); if ((mods & 1) != 0) l.Add("alt"); if ((mods & 4) != 0) l.Add("maj"); if ((mods & 8) != 0) l.Add("win"); if (t != Keys.None) l.Add(t.ToString()); return string.Join("+", l.ToArray()); }
+    static int Combien(uint m) { int n = 0; for (; m != 0; m >>= 1) n += (int)(m & 1); return n; }
+    [DllImport("user32.dll")] static extern uint MapVirtualKey(uint c, uint t);
+    public static string Nom(string s) {
+        uint m; Keys t; if (!Decouper(s, out m, out t)) return "Aucune";
+        List<string> l = new List<string>(); if ((m & 2) != 0) l.Add("Ctrl"); if ((m & 1) != 0) l.Add("Alt"); if ((m & 4) != 0) l.Add("Maj"); if ((m & 8) != 0) l.Add("Windows");
+        if (t == Keys.Space) l.Add("Espace"); else if (t >= Keys.D0 && t <= Keys.D9) l.Add(((char)t).ToString());
+        else if (t.ToString().StartsWith("Oem")) { uint c = MapVirtualKey((uint)t, 2) & 0x7FFF; l.Add(c > 32 ? ((char)c).ToString() : t.ToString()); } else if (t != Keys.None) l.Add(t.ToString());
+        return string.Join(" + ", l.ToArray());
+    }
+    static readonly string[] Prises = { "ctrl+C", "ctrl+V", "ctrl+X", "ctrl+Z", "ctrl+Y", "ctrl+A", "ctrl+S", "alt+F4", "alt+Tab", "alt+Space", "alt+Escape", "ctrl+Escape", "ctrl+alt+Delete", "ctrl+maj+Escape", "win+L" };
+    // null : ces touches conviennent. Sinon, pourquoi pas.
+    public static string Probleme(string s) {
+        uint m; Keys t; if (!Decouper(s, out m, out t)) return "Je n'ai pas compris ces touches.";
+        if (t == Keys.None) return (m & 8) == 0 && Combien(m) == 2 ? null : "Ajoute une touche, par exemple Ctrl + 1.";
+        if (Array.IndexOf(Prises, s) >= 0) return Nom(s) + " sert déjà partout dans Windows. Choisis autre chose.";
+        if ((m & ~4u) == 0 && !(t >= Keys.F1 && t <= Keys.F24)) return "Commence par Ctrl, Alt ou Windows : sinon tu ne pourrais plus écrire cette touche.";
+        return null;
+    }
+}
+// Reconnait deux touches comme Ctrl+Alt appuyees puis relachees seules. Ctrl+Alt+T reste a l'autre logiciel. Alt Gr (Alt de droite) n'est pas Alt.
+public class DeuxTouches {
+    readonly uint voulu; uint bas, vus; bool gache; DateTime debut, vu;
+    public DeuxTouches(uint mods) { voulu = mods; }
+    public static uint Mod(int vk) { return vk == 0xA4 ? 1u : vk == 0xA2 || vk == 0xA3 ? 2u : vk == 0xA0 || vk == 0xA1 ? 4u : 0u; }
+    public bool Voir(int vk, bool appui, DateTime t) {
+        uint m = Mod(vk);
+        if (bas != 0 && (t - vu).TotalSeconds > 2) bas = 0; vu = t;   // un relachement perdu (Ctrl+Alt+Suppr) ne bloque pas la suite
+        if (m == 0) { if (appui && bas != 0) gache = true; return false; }
+        if (appui) { if (bas == 0) { gache = false; vus = 0; debut = t; } bas |= m; vus |= m; return false; }
+        bool oui = !gache && bas == voulu && vus == voulu && (t - debut).TotalMilliseconds < 1500; bas &= ~m; if (oui) gache = true; return oui;
+    }
+}
+public class Touches : IDisposable {
+    delegate IntPtr Crochet(int code, IntPtr w, IntPtr l);
+    [DllImport("user32.dll", SetLastError = true)] static extern IntPtr SetWindowsHookEx(int id, Crochet c, IntPtr module, uint fil);
+    [DllImport("user32.dll")] static extern bool UnhookWindowsHookEx(IntPtr h);
+    [DllImport("user32.dll")] static extern IntPtr CallNextHookEx(IntPtr h, int code, IntPtr w, IntPtr l);
+    [DllImport("kernel32.dll", CharSet = CharSet.Unicode)] static extern IntPtr GetModuleHandle(string n);
+    [DllImport("user32.dll")] static extern void keybd_event(byte vk, byte scan, uint f, UIntPtr extra);
+    readonly Action<string> action; HotkeyWin win; readonly List<int> posees = new List<int>(); Crochet garde; ApplicationContext boucle; readonly Dictionary<string, DeuxTouches> seules = new Dictionary<string, DeuxTouches>();
+    public Touches(Action<string> a) { action = a; }
+    // Rend les actions dont la touche est deja prise par un autre logiciel. patience : le temps que l'autre SpeakAct la lache.
+    public List<string> Poser(int patience) {
+        Retirer(); List<string> refus = new List<string>(); Dictionary<string, string> d = Raccourcis.Lire(); DateTime fin = DateTime.UtcNow.AddMilliseconds(patience);
+        win = new HotkeyWin(); win.Pressed += i => action(Raccourcis.Ids[i - 1]);
+        for (int i = 0; i < Raccourcis.Ids.Length; i++) {
+            uint m; Keys t; if (!Raccourcis.Decouper(d[Raccourcis.Ids[i]], out m, out t)) continue;
+            if (t == Keys.None) { seules[Raccourcis.Ids[i]] = new DeuxTouches(m); continue; }
+            bool ok; while (!(ok = win.Register(i + 1, m, (uint)t)) && DateTime.UtcNow < fin) Thread.Sleep(30);
+            if (ok) posees.Add(i + 1); else refus.Add(Raccourcis.Ids[i]);
+        }
+        if (seules.Count > 0) {   // dans son propre fil : le clavier n'attend jamais la fenetre
+            ManualResetEvent pret = new ManualResetEvent(false); garde = Regarder;
+            Thread f = new Thread(() => { IntPtr h = SetWindowsHookEx(13, garde, GetModuleHandle(null), 0); if (h == IntPtr.Zero) lock (refus) refus.AddRange(seules.Keys); ApplicationContext b = new ApplicationContext(); boucle = b; pret.Set(); Application.Run(b); if (h != IntPtr.Zero) UnhookWindowsHookEx(h); });
+            f.IsBackground = true; f.SetApartmentState(ApartmentState.STA); f.Start(); pret.WaitOne(3000);
+        }
+        return refus;
+    }
+    public void Retirer() {
+        if (win != null) { foreach (int i in posees) win.Unregister(i); win.DestroyHandle(); win = null; } posees.Clear();
+        if (boucle != null) { boucle.ExitThread(); boucle = null; } seules.Clear();
+    }
+    IntPtr Regarder(int code, IntPtr w, IntPtr l) {
+        if (code == 0 && (Marshal.ReadInt32(l, 8) & 0x10) == 0) {   // une touche envoyee par un programme (l'agent) ne compte pas
+            string qui = null; try { foreach (KeyValuePair<string, DeuxTouches> s in seules) if (s.Value.Voir(Marshal.ReadInt32(l), (int)w == 0x100 || (int)w == 0x104, DateTime.UtcNow)) qui = s.Key; } catch (InvalidOperationException) { }
+            if (qui != null) { keybd_event(0xFF, 0, 0, UIntPtr.Zero); keybd_event(0xFF, 0, 2, UIntPtr.Zero); action(qui); }   // sinon relacher Alt ouvrirait le menu de la fenetre
+        }
+        return CallNextHookEx(IntPtr.Zero, code, w, l);
+    }
+    public void Dispose() { Retirer(); }
+}
+// Quand SpeakAct est eteint, ce tout petit programme attend ses touches et rien d'autre : ni micro, ni ecran, ni reseau. Il rend les touches des
+// que SpeakAct s'allume et les reprend quand il s'eteint.
+public static class Veilleur {
+    public const string Seul = @"Local\SpeakActVeilleur", Depart = @"Local\SpeakActDepart", Fin = @"Local\SpeakActVeilleurFin", Allumee = @"Local\SpeakActAllumee";
+    static string Marque { get { return Path.Combine(Reglages.Dir, "sans-veilleur.txt"); } }
+    public static bool Voulu { get { return !File.Exists(Marque); } set { try { if (value) File.Delete(Marque); else { File.WriteAllText(Marque, "Les touches ne marchent que quand SpeakAct est allume."); Signaler(Fin); } } catch { } } }
+    public static void Signaler(string nom) { EventWaitHandle s; try { if (EventWaitHandle.TryOpenExisting(nom, out s)) using (s) s.Set(); } catch { } }
+    static string Lien { get { return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Startup), "SpeakAct.lnk"); } }
+    public static bool AvecWindows { get { return File.Exists(Lien); } }
+    public static void ReglerWindows(bool oui, string exe, string script) {
+        if (!oui) { File.Delete(Lien); return; } string py = Environment.GetEnvironmentVariable("FREEFALL_PYTHON");
+        object sh = Activator.CreateInstance(Type.GetTypeFromProgID("WScript.Shell")); System.Reflection.BindingFlags p = System.Reflection.BindingFlags.SetProperty, a = System.Reflection.BindingFlags.InvokeMethod;
+        object l = sh.GetType().InvokeMember("CreateShortcut", a, null, sh, new object[] { Lien }); Type t = l.GetType();
+        t.InvokeMember("TargetPath", p, null, l, new object[] { exe }); t.InvokeMember("Arguments", p, null, l, new object[] { "\"" + script + "\"" + (string.IsNullOrEmpty(py) ? "" : " \"" + py + "\"") + " --veille" }); t.InvokeMember("WorkingDirectory", p, null, l, new object[] { Path.GetDirectoryName(exe) });
+        t.InvokeMember("Description", p, null, l, new object[] { "SpeakAct attend sa touche" }); t.InvokeMember("Save", a, null, l, null);
+    }
+    public static void Assurer(string exe, string script) {
+        if (!Voulu || !Path.GetFileName(exe).Equals("SpeakAct.exe", StringComparison.OrdinalIgnoreCase)) return;
+        Mutex m; if (Mutex.TryOpenExisting(Seul, out m)) { m.Dispose(); return; }
+        try { ProcessStartInfo i = new ProcessStartInfo(exe, "\"" + script + "\" --veille"); i.UseShellExecute = false; Process.Start(i); } catch { }
+    }
+    static bool Prendre(Mutex m, int attente) { try { return m.WaitOne(attente); } catch (AbandonedMutexException) { return true; } }
+    public static void Tourner(string exe, string script) {
+        using (Mutex seul = new Mutex(false, Seul)) using (Mutex allumee = new Mutex(false, Allumee)) using (EventWaitHandle depart = new EventWaitHandle(false, EventResetMode.AutoReset, Depart)) using (EventWaitHandle fin = new EventWaitHandle(false, EventResetMode.AutoReset, Fin)) {
+            if (!Prendre(seul, 0)) return;
+            Control ici = new Control(); IntPtr h = ici.Handle; DateTime dernier = DateTime.MinValue;
+            Touches t = new Touches(id => ici.BeginInvoke((Action)(() => { if ((DateTime.UtcNow - dernier).TotalSeconds < 3) return; dernier = DateTime.UtcNow; try { ProcessStartInfo i = new ProcessStartInfo(exe, "\"" + script + "\" --mode " + id); i.UseShellExecute = false; Process.Start(i); } catch { } })));
+            new Thread(() => {
+                bool pose = false;
+                try {
+                    while (true) {
+                        if (Prendre(allumee, pose ? 0 : 500)) { allumee.ReleaseMutex(); if (!pose) { ici.Invoke((Action)(() => t.Poser(2000))); pose = true; } }
+                        else if (pose) { ici.Invoke((Action)t.Retirer); pose = false; }
+                        if (pose) { if (WaitHandle.WaitAny(new WaitHandle[] { fin, depart }) == 0) break; } else if (fin.WaitOne(0)) break;
+                    }
+                } catch (InvalidOperationException) { }
+                Application.Exit();
+            }) { IsBackground = true }.Start();
+            Application.Run(); t.Dispose(); seul.ReleaseMutex();
+        }
+    }
+}
+// L'ecran des raccourcis : on clique sur une touche, on appuie sur la nouvelle.
+public class FenetreRaccourcis : FenetreRonde {
+    readonly Dictionary<string, string> d = Raccourcis.Lire(); readonly Dictionary<string, Pastille> boutons = new Dictionary<string, Pastille>(); Label etat; string attend; uint vus; readonly Touches vives; readonly string exe, script;
+    Pastille Bouton(string texte, int x, int y, int l, Action clic) { Pastille p = new Pastille(); p.Text = texte; p.Size = new Size(l, 36); p.Location = new Point(x, y); p.Cursor = Cursors.Hand; p.Font = Police.Moyen(9.5f); p.Click += delegate { clic(); }; Controls.Add(p); return p; }
+    static void Plein(Pastille p, bool oui) { p.Remplissage = oui ? Color.FromArgb(92, 72, 230) : Ui.Voile; p.Contour = oui ? Color.FromArgb(130, 108, 255) : Ui.VoileBord; p.Invalidate(); }
+    // vives : les touches en service, retirees le temps du choix (sinon Ctrl+1 lancerait le montage au lieu d'etre choisi).
+    public FenetreRaccourcis(Form parent, Touches vives, string exe, string script) {
+        this.vives = vives; this.exe = exe; this.script = script; Text = "SpeakAct : raccourcis"; Size = new Size(620, 236 + 58 * Raccourcis.Ids.Length); Location = Ui.SousOuCentre(this, parent);
+        Ui.Etiq(this, "Tes raccourcis", 26, 20, Police.Gras(16), Ui.Texte); BoutonFermer();
+        Ui.Etiq(this, "Clique sur une touche, puis appuie sur celle que tu préfères.", 28, 56, Police.F(9.5f), Ui.Gris);
+        for (int i = 0; i < Raccourcis.Ids.Length; i++) {
+            string id = Raccourcis.Ids[i]; int y = 90 + 58 * i;
+            Ui.Etiq(this, Raccourcis.Noms[i], 28, y, Police.Demi(11), Ui.Texte); Ui.Etiq(this, Raccourcis.Aides[i], 28, y + 23, Police.F(9), Ui.Gris);
+            Pastille b = Bouton("", 390, y + 3, 156, () => Attendre(id)); b.AccessibleName = Raccourcis.Noms[i]; boutons[id] = b;
+            Pastille x = Bouton("×", 554, y + 3, 38, () => { Attendre(null); d[id] = ""; Garder(Raccourcis.Noms[Array.IndexOf(Raccourcis.Ids, id)] + " : plus de touche."); }); x.AccessibleName = "Retirer la touche : " + Raccourcis.Noms[i];
+        }
+        int bas = 94 + 58 * Raccourcis.Ids.Length; etat = Ui.Etiq(this, "", 28, bas, Police.F(9.5f), Ui.Vert); etat.AutoSize = false; etat.Size = new Size(564, 40); etat.UseMnemonic = false;
+        Bouton("Touches de départ", 28, Height - 58, 150, () => { Attendre(null); foreach (string id in Raccourcis.Ids) d[id] = Raccourcis.Defaut(id); Garder("Touches de départ remises."); });
+        Pastille v = null, w = null; Action maj = () => { v.Text = Veilleur.Voulu ? "Marchent aussi éteint : oui" : "Marchent aussi éteint : non"; w.Text = Veilleur.AvecWindows ? "Dès l'allumage du PC : oui" : "Dès l'allumage du PC : non"; Plein(v, Veilleur.Voulu); Plein(w, Veilleur.AvecWindows); };
+        v = Bouton("", 188, Height - 58, 198, () => { Veilleur.Voulu = !Veilleur.Voulu; if (Veilleur.Voulu) Veilleur.Assurer(exe, script); else if (Veilleur.AvecWindows) Veilleur.ReglerWindows(false, exe, script); maj(); });
+        w = Bouton("", 396, Height - 58, 196, () => { try { bool oui = !Veilleur.AvecWindows; if (oui) Veilleur.Voulu = true; Veilleur.ReglerWindows(oui, exe, script); } catch { Dire("Windows a refusé ce réglage.", Ui.Orange); } maj(); });
+        maj(); Montrer(); KeyPreview = true;
+        if (vives != null) { vives.Retirer(); FormClosed += delegate { vives.Poser(500); }; }
+    }
+    void Dire(string t, Color c) { etat.ForeColor = c; etat.Text = t; }
+    void Montrer() { foreach (string id in Raccourcis.Ids) { boutons[id].Text = id == attend ? "Appuie…" : Raccourcis.Nom(d[id]); Plein(boutons[id], id == attend); } }
+    void Attendre(string id) { attend = id; vus = 0; if (id != null) { Dire("Appuie sur les touches. Échap pour ne rien changer.", Ui.Gris); ActiveControl = null; Focus(); } Montrer(); }
+    void Garder(string dit) { try { Raccourcis.Ecrire(d); Dire(dit, Ui.Vert); } catch { Dire("Je n'ai pas pu enregistrer.", Ui.Orange); } Montrer(); }
+    public bool Choisir(string s) {
+        if (attend == null) return false; string non = Raccourcis.Probleme(s);
+        if (non == null) foreach (string id in Raccourcis.Ids) if (id != attend && d[id] == s) non = Raccourcis.Nom(s) + " sert déjà à : " + Raccourcis.Noms[Array.IndexOf(Raccourcis.Ids, id)] + ".";
+        uint m; Keys t; Raccourcis.Decouper(s, out m, out t);
+        if (non == null && t != Keys.None) { HotkeyWin e = new HotkeyWin(); if (e.Register(99, m, (uint)t)) e.Unregister(99); else non = Raccourcis.Nom(s) + " est déjà pris par un autre logiciel."; e.DestroyHandle(); }
+        if (non != null) { Dire(non, Ui.Orange); vus = 0; return false; }
+        string a = attend; d[a] = s; attend = null; Garder(Raccourcis.Noms[Array.IndexOf(Raccourcis.Ids, a)] + " : " + Raccourcis.Nom(s) + "."); return true;
+    }
+    static uint Mods() { return (Entrees.Enfoncee(0xA4) ? 1u : 0) | (Entrees.Enfoncee(0x11) ? 2u : 0) | (Entrees.Enfoncee(0x10) ? 4u : 0) | (Entrees.Enfoncee(0x5B) || Entrees.Enfoncee(0x5C) ? 8u : 0); }
+    static bool EstMod(Keys k) { return k == Keys.ControlKey || k == Keys.Menu || k == Keys.ShiftKey || k == Keys.LWin || k == Keys.RWin; }
+    protected override bool ProcessCmdKey(ref Message m, Keys k) {
+        Keys t = k & Keys.KeyCode; if (attend == null) { if (t == Keys.Escape) { Close(); return true; } return base.ProcessCmdKey(ref m, k); }
+        if (t == Keys.Escape && Mods() == 0) { Attendre(null); Dire("", Ui.Gris); return true; }
+        if (EstMod(t)) { vus |= Mods(); return true; }
+        Choisir(Raccourcis.Assembler(Mods(), t)); vus = 0; return true;
+    }
+    protected override void OnKeyUp(KeyEventArgs e) { base.OnKeyUp(e); if (attend != null && EstMod(e.KeyCode) && vus != 0) { uint v = vus; vus = 0; if (Raccourcis.Probleme(Raccourcis.Assembler(v, Keys.None)) == null) Choisir(Raccourcis.Assembler(v, Keys.None)); } e.Handled = true; }
+}
+// Un mode : la touche dit de quoi on parle, il suffit alors de quelques mots. Les ordres ordinaires marchent toujours.
+public static class Modes {
+    const RegexOptions O = RegexOptions.IgnoreCase | RegexOptions.CultureInvariant;
+    public static string Nom(string mode) { return mode == null ? null : Raccourcis.Noms[Array.IndexOf(Raccourcis.Ids, mode)]; }
+    public static string Question(string mode) { return mode == "montage" ? "Quel dossier de vidéos je monte ?" : mode == "bourse" ? "Quel marché je regarde ?" : "Quel projet je continue ?"; }
+    // « montage », « mode trading », « mode normal » dits seuls. null : ce n'est pas un changement de mode ; "" : retour a la normale.
+    public static string Demande(string t) {
+        Match m = Regex.Match(t ?? "", @"^\W*(?:(mode)\s+)?(montage(?: vidéo)?|(?:video )?editing|trading|remplaçant|stand-?in|normal|général)(?:\s+(mode))?\W*$", O); if (!m.Success) return null; string v = m.Groups[2].Value.ToLowerInvariant(); bool mode = m.Groups[1].Success || m.Groups[3].Success;
+        if (v == "normal" || v == "général") return mode ? "" : null; if (v == "trading") return mode ? "bourse" : null;   // « trading » seul ouvre les comptes
+        return v.StartsWith("rempla") || v.StartsWith("stand") ? "remplacant" : "montage";
+    }
+    static readonly Regex Ailleurs = new Regex(@"^\W*(?:ouvre|ouvrir|va|vas|clique|écris|tape|lance|descends|monte|défile|cherche sur|open|go|click|type|scroll|launch)\b", O);
+    public static bool PourLaBourse(string t) { return Bourse.EstPour(t) || !Ailleurs.IsMatch(t ?? ""); }
+    // En montage, « les videos du dossier Vacances » ou « Vacances » suffit.
+    public static string Montage(string t) {
+        string s = (t ?? "").Trim().TrimEnd('.', '!', '?', ' '); bool dossier = Regex.IsMatch(s, @"\b(?:dossier|folder|répertoire)\b|[A-Za-z]:\\", O);
+        if (Regex.IsMatch(s, @"\b(?:mont\w+|montage|edit|make|fais|crée)\b", O)) return t;
+        if (dossier) return "Monte les vidéos : " + s;
+        return s.Length > 0 && s.Split(' ').Length <= 3 && Paroles.Libre(s) ? "Monte les vidéos du dossier " + s : t;
+    }
+}
+
 // La session vocale : ecoute.py garde le micro ouvert et transcrit sur ce PC. En pause, le micro est vraiment ferme.
 public class Voix {
     readonly Control fil; Process p; System.Windows.Forms.Timer repos; public static string Script;
@@ -2262,7 +2494,16 @@ public class Voix {
     public void Ouvrir(string python) {
         repos.Stop(); Active = true; sourde = false;
         if (p != null && !p.HasExited) { Dire("reprise"); return; }
-        ProcessStartInfo i = new ProcessStartInfo(python, "-I -B -u -X utf8 \"" + Script + "\" --paquets \"" + Paquets + "\"");
+        Demarrer(python, "");
+    }
+    Action<string> dictee;
+    // Un message vocal du telephone, transcrit sur ce PC. Le micro reste comme il etait.
+    public void Transcrire(string python, byte[] son, Action<string> suite) {
+        dictee = suite; if (p == null || p.HasExited) Demarrer(python, " --muet"); if (!Active) { repos.Stop(); repos.Start(); }
+        ThreadPool.QueueUserWorkItem(delegate { Dire("son " + Convert.ToBase64String(son)); });
+    }
+    void Demarrer(string python, string muet) {
+        ProcessStartInfo i = new ProcessStartInfo(python, "-I -B -u -X utf8 \"" + Script + "\" --paquets \"" + Paquets + "\"" + muet);
         i.UseShellExecute = false; i.CreateNoWindow = true; i.RedirectStandardInput = i.RedirectStandardOutput = i.RedirectStandardError = true; i.StandardOutputEncoding = Encoding.UTF8;
         Process q = p = Process.Start(i); q.BeginErrorReadLine();
         new Thread(() => { string l; while ((l = q.StandardOutput.ReadLine()) != null) { string x = l; try { fil.BeginInvoke((Action)(() => { if (q == p) Recevoir(x); })); } catch { return; } } }) { IsBackground = true }.Start();
@@ -2271,6 +2512,7 @@ public class Voix {
     public void Recevoir(string ligne) {
         Dictionary<string, object> d;
         try { d = new JavaScriptSerializer().DeserializeObject(ligne) as Dictionary<string, object>; } catch { return; }
+        object dit; if (d != null && d["e"] as string == "dictee") { d.TryGetValue("texte", out dit); Action<string> a = dictee; dictee = null; if (a != null) a(dit as string ?? ""); return; }
         if (d == null || !Active || (sourde && d["e"] as string != "erreur")) return;   // apres « raccroche », plus rien n'est pris en compte
         string e = d["e"] as string; object t; d.TryGetValue("texte", out t);
         if (e == "niveau" && Niveau != null) { object w; Parole = d.TryGetValue("voix", out w) ? Convert.ToDouble(w, CultureInfo.InvariantCulture) : 0; Niveau(Convert.ToDouble(d["v"], CultureInfo.InvariantCulture)); }
@@ -2284,6 +2526,94 @@ public class Voix {
     public bool Sourde { get { return sourde; } set { if (sourde == value) return; sourde = value; if (Active && p != null) Dire(value ? "pause" : "reprise"); } }
     public void Couper() { Active = sourde = false; if (p != null) { Dire("pause"); repos.Stop(); repos.Start(); } }   // garde le modele en memoire 5 minutes
     public void Fermer() { Active = false; repos.Stop(); Process q = p; p = null; try { if (q != null && !q.HasExited) q.Kill(); } catch { } }
+}
+
+// Un message vocal de Telegram (Ogg/Opus) devient du son 16 kHz mono, avec les decodeurs de Windows et en memoire seulement. Windows lit
+// l'Opus dans une enveloppe Matroska, pas dans une enveloppe Ogg : on change l'enveloppe, le son ne change pas.
+public static class Vocal {
+    [DllImport("mfplat.dll")] static extern int MFStartup(int v, int f);
+    [DllImport("mfplat.dll")] static extern int MFCreateMFByteStreamOnStream(System.Runtime.InteropServices.ComTypes.IStream s, [MarshalAs(UnmanagedType.IUnknown)] out object b);
+    [DllImport("mfplat.dll")] static extern int MFCreateMediaType(out IMFAttributes t);
+    [DllImport("mfreadwrite.dll")] static extern int MFCreateSourceReaderFromByteStream([MarshalAs(UnmanagedType.IUnknown)] object b, IntPtr a, out IMFSourceReader r);
+    [DllImport("shlwapi.dll")] static extern System.Runtime.InteropServices.ComTypes.IStream SHCreateMemStream(byte[] b, int n);
+    [ComImport, Guid("2cd2d921-c447-44a7-a13c-4adabfc247e3"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)] public interface IMFAttributes {
+        void a1(); void a2(); void a3(); void a4(); void a5(); void a6(); void a7(); void a8(); void a9(); void a10(); void a11(); void a12(); void a13(); void a14(); void a15(); void a16(); void a17(); void a18();
+        [PreserveSig] int SetUINT32(ref Guid k, int v); void SetUINT64(); void SetDouble(); [PreserveSig] int SetGUID(ref Guid k, ref Guid v); [PreserveSig] int SetString(ref Guid k, [MarshalAs(UnmanagedType.LPWStr)] string v); }
+    [ComImport, Guid("70ae66f2-c809-4e4f-8915-bdcb406b7993"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)] public interface IMFSourceReader {
+        void a1(); void a2(); void a3(); void a4(); [PreserveSig] int SetCurrentMediaType(int i, IntPtr r, IMFAttributes t); void a5();
+        [PreserveSig] int ReadSample(int i, int f, out int ai, out int fl, out long ts, [MarshalAs(UnmanagedType.IUnknown)] out object s); }
+    delegate int Tampon(IntPtr moi, out IntPtr b); delegate int Tenir(IntPtr moi, out IntPtr p, out int max, out int n); delegate int Lacher(IntPtr moi);
+    static T Fonction<T>(IntPtr o, int i) { return (T)(object)Marshal.GetDelegateForFunctionPointer(Marshal.ReadIntPtr(Marshal.ReadIntPtr(o), i * IntPtr.Size), typeof(T)); }
+    static void Voir(int h) { if (h < 0) throw new InvalidDataException("son illisible (0x" + h.ToString("X8") + ")"); }
+    // Les paquets d'un fichier Ogg : l'entete Opus, les commentaires, puis le son.
+    static List<byte[]> Paquets(byte[] o) {
+        List<byte[]> l = new List<byte[]>(); MemoryStream m = new MemoryStream(); int i = 0;
+        while (i + 27 <= o.Length) {
+            if (o[i] != 'O' || o[i + 1] != 'g' || o[i + 2] != 'g' || o[i + 3] != 'S') throw new InvalidDataException("pas un fichier Ogg");
+            int n = o[i + 26], d = i + 27 + n; if (d > o.Length) break;
+            for (int k = 0; k < n; k++) { int t = o[i + 27 + k]; if (d + t > o.Length) return l; m.Write(o, d, t); d += t; if (t < 255) { l.Add(m.ToArray()); m.SetLength(0); } }
+            i = d;
+        }
+        return l;
+    }
+    static double Duree(byte[] p) {   // en millisecondes, lue dans le premier octet du paquet (RFC 6716)
+        if (p.Length == 0) return 0; int c = p[0] >> 3, f = p[0] & 3; double[] silk = { 10, 20, 40, 60 }, celt = { 2.5, 5, 10, 20 };
+        double un = c < 12 ? silk[c % 4] : c < 16 ? (c % 2 == 0 ? 10 : 20) : celt[c % 4]; return un * (f == 0 ? 1 : f < 3 ? 2 : p.Length > 1 ? p[1] & 63 : 0);
+    }
+    static byte[] Bloc(uint id, params byte[][] dedans) {
+        MemoryStream m = new MemoryStream(); int n = 0; foreach (byte[] x in dedans) n += x.Length;
+        for (int k = 24; k >= 0; k -= 8) if (id >> k != 0) m.WriteByte((byte)(id >> k)); m.WriteByte(0x01); for (int k = 48; k >= 0; k -= 8) m.WriteByte(k > 24 ? (byte)0 : (byte)(n >> k));
+        foreach (byte[] x in dedans) m.Write(x, 0, x.Length); return m.ToArray();
+    }
+    static byte[] Nombre(long v) { byte[] b = BitConverter.GetBytes(v); Array.Reverse(b); return b; }
+    static byte[] Mot(string s) { return Encoding.ASCII.GetBytes(s); }
+    public static byte[] Matroska(byte[] ogg) {
+        List<byte[]> p = Paquets(ogg); if (p.Count < 3 || p[0].Length < 19 || Encoding.ASCII.GetString(p[0], 0, 8) != "OpusHead") throw new InvalidDataException("pas un message vocal");
+        byte[] hz = BitConverter.GetBytes(48000.0); Array.Reverse(hz); List<byte[]> corps = new List<byte[]>();
+        corps.Add(Bloc(0x1549A966, Bloc(0x2AD7B1, Nombre(1000000)), Bloc(0x4D80, Mot("SpeakAct")), Bloc(0x5741, Mot("SpeakAct"))));
+        corps.Add(Bloc(0x1654AE6B, Bloc(0xAE, Bloc(0xD7, Nombre(1)), Bloc(0x73C5, Nombre(1)), Bloc(0x83, Nombre(2)), Bloc(0x86, Mot("A_OPUS")), Bloc(0x63A2, p[0]), Bloc(0xE1, Bloc(0xB5, hz), Bloc(0x9F, Nombre(p[0][9]))))));
+        double t = 0; int i = 2;
+        while (i < p.Count) {
+            double debut = t; List<byte[]> blocs = new List<byte[]> { Bloc(0xE7, Nombre((long)debut)) };
+            for (; i < p.Count && t - debut < 5000; i++) { int r = (int)((long)t - (long)debut); byte[] b = new byte[p[i].Length + 4]; b[0] = 0x81; b[1] = (byte)(r >> 8); b[2] = (byte)r; b[3] = 0x80; p[i].CopyTo(b, 4); blocs.Add(Bloc(0xA3, b)); t += Duree(p[i]); }
+            corps.Add(Bloc(0x1F43B675, blocs.ToArray()));
+        }
+        byte[] tete = Bloc(0x1A45DFA3, Bloc(0x4286, Nombre(1)), Bloc(0x42F7, Nombre(1)), Bloc(0x42F2, Nombre(4)), Bloc(0x42F3, Nombre(8)), Bloc(0x4282, Mot("matroska")), Bloc(0x4287, Nombre(4)), Bloc(0x4285, Nombre(2))), suite = Bloc(0x18538067, corps.ToArray());
+        byte[] tout = new byte[tete.Length + suite.Length]; tete.CopyTo(tout, 0); suite.CopyTo(tout, tete.Length); return tout;
+    }
+    public static byte[] Lire(byte[] ogg, int secondes) {
+        byte[] mkv = Matroska(ogg); Voir(MFStartup(0x20070, 0)); object flux; Voir(MFCreateMFByteStreamOnStream(SHCreateMemStream(mkv, mkv.Length), out flux));
+        Guid genre = new Guid("fc358289-3cb6-460c-a424-b6681260375a"); Voir(((IMFAttributes)flux).SetString(ref genre, "video/x-matroska")); IMFSourceReader r; Voir(MFCreateSourceReaderFromByteStream(flux, IntPtr.Zero, out r));
+        IMFAttributes t; Voir(MFCreateMediaType(out t)); Guid k = new Guid("48eba18e-f8c9-4687-bf11-0a74c9f96a8f"), v = new Guid("73647561-0000-0010-8000-00aa00389b71"); t.SetGUID(ref k, ref v); k = new Guid("f7e34c9a-42e8-4714-b74b-cb29d72c35e5"); v = new Guid("00000001-0000-0010-8000-00aa00389b71"); t.SetGUID(ref k, ref v);
+        k = new Guid("37e48bf5-645e-4c5b-89de-ada9e29b696a"); t.SetUINT32(ref k, 1); k = new Guid("5faeeae7-0290-4c31-9e8a-c534f68d9dba"); t.SetUINT32(ref k, 16000); k = new Guid("f2deb57f-40fa-4764-aa33-ed4f2d1ff669"); t.SetUINT32(ref k, 16); Voir(r.SetCurrentMediaType(-3, IntPtr.Zero, t));
+        MemoryStream m = new MemoryStream(); Guid ids = new Guid("c40a00f2-b93a-4d80-ae8c-5a1c634f58e4");
+        while (m.Length < secondes * 32000L) {
+            int a, etat, max, n; long ts; object s; Voir(r.ReadSample(-3, 0, out a, out etat, out ts, out s)); if ((etat & 2) != 0) break; if (s == null) continue;
+            IntPtr p = Marshal.GetIUnknownForObject(s), q, b, d; Marshal.QueryInterface(p, ref ids, out q); Marshal.Release(p);
+            try { Voir(Fonction<Tampon>(q, 41)(q, out b)); try { Voir(Fonction<Tenir>(b, 3)(b, out d, out max, out n)); byte[] o = new byte[n]; Marshal.Copy(d, o, 0, n); Fonction<Lacher>(b, 4)(b); m.Write(o, 0, n); } finally { Marshal.Release(b); } } finally { Marshal.Release(q); Marshal.ReleaseComObject(s); }
+        }
+        Marshal.ReleaseComObject(r); Marshal.ReleaseComObject(flux); return m.ToArray();
+    }
+}
+// La liaison avec le telephone : messages.py verifie qui parle, la barre fait le reste. Elle s'arrete avec la barre.
+public class Telephone {
+    readonly Control fil; Process p; public event Action<Dictionary<string, object>> Recu; public event Action<string> Coupe;
+    [DllImport("kernel32.dll")] static extern uint SetThreadExecutionState(uint f);
+    public Telephone(Control f) { fil = f; }
+    public bool Active { get { return p != null; } }
+    public void Allumer(string python) {
+        Eteindre(); ProcessStartInfo i = new ProcessStartInfo(python, "-I -B -u -X utf8 \"" + Path.Combine(Path.GetDirectoryName(Remplacant.Script), "messages.py") + "\" ecouter");
+        i.UseShellExecute = false; i.CreateNoWindow = true; i.RedirectStandardInput = i.RedirectStandardOutput = true; i.StandardOutputEncoding = Encoding.UTF8; Process q = p = Process.Start(i);
+        SetThreadExecutionState(0x80000003);   // le PC ne s'endort pas : il ne pourrait plus rien faire
+        new Thread(() => {
+            string l, fin = ""; while ((l = q.StandardOutput.ReadLine()) != null) { string x = l; Dictionary<string, object> d = null; try { d = new JavaScriptSerializer { MaxJsonLength = 8000000 }.DeserializeObject(x) as Dictionary<string, object>; } catch { } if (d == null) { fin = x; continue; } try { fil.BeginInvoke((Action)(() => { if (q == p && Recu != null) Recu(d); })); } catch { return; } }
+            try { fil.BeginInvoke((Action)(() => { if (q != p) return; Eteindre(); if (Coupe != null) Coupe(fin); })); } catch { }
+        }) { IsBackground = true }.Start();
+    }
+    void Ecrire(Dictionary<string, object> d) { Process q = p; if (q == null) return; byte[] b = Encoding.UTF8.GetBytes(new JavaScriptSerializer().Serialize(d) + "\n"); ThreadPool.QueueUserWorkItem(delegate { try { lock (q) { q.StandardInput.BaseStream.Write(b, 0, b.Length); q.StandardInput.BaseStream.Flush(); } } catch { } }); }
+    public void Dire(string t) { Ecrire(new Dictionary<string, object> { { "dire", t } }); }
+    public void Repondre(string question, string t) { Ecrire(new Dictionary<string, object> { { "question", question }, { "texte", t } }); }
+    public void Eteindre() { Process q = p; p = null; if (q == null) return; SetThreadExecutionState(0x80000000); try { if (!q.HasExited) q.Kill(); } catch { } }
 }
 
 // SpeakAct parle avec la voix de l'utilisateur (voixoff.py, sur ce PC). La phrase la plus recente remplace la precedente.
@@ -2540,7 +2870,7 @@ public class Eclat : Form {
 
 // Le depart de SpeakAct.exe. Arguments : le chemin de skycraft.ps1, puis si besoin un Python, et --discret (avec Windows : sans micro).
 public static class Programme {
-    static string Exe { get { return Process.GetCurrentProcess().MainModule.FileName; } }
+    public static string Script; public static string Exe { get { return Process.GetCurrentProcess().MainModule.FileName; } }
     static bool AJour(string script) {
         try { using (SHA256 h = SHA256.Create()) return File.ReadAllText(Exe + ".sha256").Trim() == BitConverter.ToString(h.ComputeHash(File.ReadAllBytes(script))).Replace("-", ""); } catch { return false; }
     }
@@ -2548,21 +2878,24 @@ public static class Programme {
         ProcessStartInfo i = new ProcessStartInfo("powershell.exe", "-NoProfile -STA -ExecutionPolicy Bypass -WindowStyle Hidden -File \"" + script + "\""); i.UseShellExecute = false; i.CreateNoWindow = true; Process.Start(i);
     }
     [STAThread] public static void Main(string[] a) {
-        string script = null; bool discret = false;
-        foreach (string x in a) { if (x == "--discret") discret = true; else if (x.EndsWith("skycraft.ps1", StringComparison.OrdinalIgnoreCase)) script = x; else if (File.Exists(x)) Environment.SetEnvironmentVariable("FREEFALL_PYTHON", x); }
+        string script = null, mode = null; bool discret = false, veille = false;
+        foreach (string x in a) { if (x == "--discret") discret = true; else if (x == "--veille") veille = true; else if (mode == "") mode = x; else if (x == "--mode") mode = ""; else if (x.EndsWith("skycraft.ps1", StringComparison.OrdinalIgnoreCase)) script = x; else if (File.Exists(x)) Environment.SetEnvironmentVariable("FREEFALL_PYTHON", x); }
         if (script == null || !File.Exists(script)) { MessageBox.Show("SpeakAct est incomplet : relance son installation.", "SpeakAct"); return; }
+        Script = script; if (Array.IndexOf(Raccourcis.Ids, mode) < 0) mode = null;
+        if (veille) { Veilleur.Tourner(Exe, script); return; }
         bool relancer = false;
-        using (Mutex m = new Mutex(false, @"Local\SkyCraftCtrlEspace")) {
+        using (Mutex allumee = new Mutex(false, Veilleur.Allumee)) using (Mutex m = new Mutex(false, @"Local\SkyCraftCtrlEspace")) {
             bool seul; try { seul = m.WaitOne(0); } catch (AbandonedMutexException) { seul = true; }
-            if (!seul) { EventWaitHandle s; if (EventWaitHandle.TryOpenExisting(SkyCraftBarre.Bascule, out s)) using (s) s.Set(); return; }   // deja allume : la meme touche
+            if (!seul) { if (mode == null) Veilleur.Signaler(SkyCraftBarre.Bascule); return; }   // deja allume : la meme touche
             string verrou = Path.Combine(Reglages.Dir, "barre.pid");
             try {
                 if (Path.GetFileName(Exe).Equals("SpeakAct.exe", StringComparison.OrdinalIgnoreCase) && !AJour(script)) { m.ReleaseMutex(); Refaire(script); return; }
                 // F13 : notre identite (PID + heure de creation), pour que l'installeur n'arrete que cette barre.
                 try { Directory.CreateDirectory(Reglages.Dir); using (Process p = Process.GetCurrentProcess()) File.WriteAllLines(verrou, new string[] { p.Id.ToString(), p.StartTime.ToUniversalTime().Ticks.ToString() }); } catch { }
-                if (!discret) Eclat.Allumer();
-                SkyCraftBarre.Run(discret, Path.GetDirectoryName(script)); relancer = SkyCraftBarre.Relancer;
-            } finally { try { File.Delete(verrou); } catch { } try { m.ReleaseMutex(); } catch (ApplicationException) { } }
+                try { allumee.WaitOne(3000); } catch (AbandonedMutexException) { } Veilleur.Signaler(Veilleur.Depart);   // le veilleur nous laisse les touches
+                if (!discret && mode != "barre") Eclat.Allumer();
+                SkyCraftBarre.Run(discret, Path.GetDirectoryName(script), mode); relancer = SkyCraftBarre.Relancer;
+            } finally { try { File.Delete(verrou); } catch { } try { allumee.ReleaseMutex(); } catch (ApplicationException) { } try { m.ReleaseMutex(); } catch (ApplicationException) { } }
         }
         if (relancer) Refaire(script);
     }
@@ -2585,19 +2918,18 @@ public class SkyCraftBarre {
     }
     static string Dir = Reglages.Dir;
     static string Lanceur = Path.Combine(Reglages.Dir, "lanceur.py");   // lit la tache sur stdin et appelle Freefall
-    const int HK_BARRE = 1;
 
-    HotkeyWin hk; FenetreRonde saisie; SaisieVerre box; Pastille pModele; List<Pastille> icones = new List<Pastille>(); ToolTip bulle; Label lblConv; Bandeau band;
+    Touches touches; string mode, modeDepart; FenetreRonde saisie; SaisieVerre box; Pastille pModele; List<Pastille> icones = new List<Pastille>(); ToolTip bulle; Label lblConv; Bandeau band;
     string tacheCourante, resultatRun, erreurRun, ditRun; bool arretUser; string specRun;
     Process proc; bool enQuestion; StringBuilder log; string logChemin;   // en memoire, ecrit chiffre a la fin (F10)
     System.Windows.Forms.Timer cacheTimer, tokTimer;
     string jsonl; long jsonlPos; string reste = ""; long tokIn, tokOut; double[] prix; bool bandFerme;
 
-    public static void Run(bool discret, string dossierScript) {
+    public static void Run(bool discret, string dossierScript, string mode) {
         if (dossierScript != null) Lanceur = Path.Combine(dossierScript, "lanceur.py");
         Voix.Script = Path.Combine(Path.GetDirectoryName(Lanceur), "ecoute.py"); Remplacant.Script = Path.Combine(Path.GetDirectoryName(Lanceur), "remplacant.py"); Bouche.Script = Path.Combine(Path.GetDirectoryName(Lanceur), "voixoff.py");
         Police.Charger(Path.Combine(Reglages.Dir, "fonts"), dossierScript == null ? null : Path.Combine(dossierScript, "assets", "fonts"), dossierScript == null ? null : Path.Combine(dossierScript, "fonts"));
-        new SkyCraftBarre().Start(discret);
+        new SkyCraftBarre { modeDepart = mode == "voix" ? null : mode }.Start(discret);
     }
 
     Func<string, string, bool> Consentir;   // (tache, texte) -> accord ; remplace dans les tests
@@ -2635,10 +2967,6 @@ public class SkyCraftBarre {
         Journal.Nettoyer();
         Memoire.Charger();
         Consentir = DemanderConsentement;
-        hk = new HotkeyWin();
-        if (!hk.Register(HK_BARRE, 0x2, 0x20)) { Eclat.Couper(); MessageBox.Show("Ctrl+Espace est déjà pris par un autre logiciel (ou SpeakAct, ou l'ancienne barre Freefall, tourne déjà).", "SpeakAct"); return; }
-        hk.Pressed += OnHotkey;
-
         ConstruireBarre();
 
         band = new Bandeau(); ((PastilleMicro)pMicro).Goutte = band; band.Bouge += delegate { if (saisie.Visible) pMicro.Invalidate(); };
@@ -2653,7 +2981,7 @@ public class SkyCraftBarre {
         voix = new Voix(band); voix.Niveau += OnNiveau; voix.Partiel += OnPartiel; voix.Phrase += OnPhrase;
         voix.Micro += t => { if (saisie.Visible) lblConv.Text = t != null ? "J'écoute (" + t + "). Dis-moi ce que tu veux." : "Je n'entends encore aucun son. Parle, ou vérifie le micro choisi dans Windows."; };
         voix.Erreur += t => { FinSession(); Afficher("Voix", t, Ui.Rouge); cacheTimer.Stop(); cacheTimer.Start(); };
-        if (File.Exists(Path.Combine(Reglages.Dir, "bourse.dat"))) bourseTimer.Start();
+        if (File.Exists(Path.Combine(Bourse.Dossier, "bourse.dat"))) bourseTimer.Start();
         derniereNouvelle = Remplacant.Maintenant(); System.Windows.Forms.Timer veille = new System.Windows.Forms.Timer(); veille.Interval = 5000; veille.Tick += delegate { VoirRemplacant(); }; veille.Start();
         bouche = new Bouche(band, TrouverPython());
         // La meme touche (le raccourci de SpeakAct) : un second lancement ne fait que ce signe, puis s'arrete.
@@ -2661,14 +2989,20 @@ public class SkyCraftBarre {
         silence = new System.Windows.Forms.Timer(); silence.Interval = 5000; silence.Tick += delegate { VoirSilence(DateTime.UtcNow); }; silence.Start(); Actif();
         voix.Pret += () => { if (!arrivee) { arrivee = true; Eclat.Pret(() => { try { band.BeginInvoke((Action)Accueillir); } catch { } }); } };
         if (discret) arrivee = resteOuvert = true;
+        else if (modeDepart == "barre") { arrivee = true; System.Windows.Forms.Timer d = new System.Windows.Forms.Timer(); d.Interval = 1; d.Tick += delegate { d.Dispose(); MontrerBarre(); }; d.Start(); }
         else {
             System.Windows.Forms.Timer d = new System.Windows.Forms.Timer(); d.Interval = 1;
-            d.Tick += delegate { d.Dispose(); if (Voix.Installee()) DebutSession(); if (!EnSession) { arrivee = true; Eclat.Pret(() => { try { band.BeginInvoke((Action)MontrerBarre); } catch { } }); } else Precharger(); }; d.Start();
+            d.Tick += delegate { d.Dispose(); if (Voix.Installee()) DebutSession(); if (!EnSession) { arrivee = true; Eclat.Pret(() => { try { band.BeginInvoke((Action)(() => { MontrerBarre(); if (modeDepart != null) Mode(modeDepart); })); } catch { } }); } else Precharger(); }; d.Start();
             System.Windows.Forms.Timer trop = new System.Windows.Forms.Timer(); trop.Interval = 15000; trop.Tick += delegate { trop.Dispose(); if (!arrivee) { arrivee = true; Eclat.Pret(() => { try { band.BeginInvoke((Action)Accueillir); } catch { } }); } }; trop.Start();
         }
+        touches = new Touches(id => { try { band.BeginInvoke((Action)(() => Raccourci(id))); } catch { } }); List<string> prises = touches.Poser(2500);
+        if (prises.Count > 0) { string noms = string.Join(", ", prises.ConvertAll(x => Raccourcis.Nom(Raccourcis.Lire()[x])).ToArray()); Afficher("Touche déjà prise", noms + " : un autre logiciel s'en sert. Change-la dans le rouage, « Raccourcis ».", Ui.Orange); cacheTimer.Start(); }
+        System.Windows.Forms.Timer veilleur = new System.Windows.Forms.Timer(); veilleur.Interval = 6000; veilleur.Tick += delegate { veilleur.Dispose(); Veilleur.Assurer(Programme.Exe, Programme.Script); }; veilleur.Start();
+        tel = new Telephone(band); tel.Recu += DuTelephone; tel.Coupe += t => { loin = false; Afficher("Mon téléphone", t.Length > 0 ? t : "La liaison s'est arrêtée. Rallume-la quand tu veux.", Ui.Orange); cacheTimer.Stop(); cacheTimer.Start(); };
+        Microsoft.Win32.SystemEvents.SessionSwitch += (s, e) => { if (e.Reason == Microsoft.Win32.SessionSwitchReason.SessionLock) verrouille = true; else if (e.Reason == Microsoft.Win32.SessionSwitchReason.SessionUnlock) verrouille = false; };
         winH = new ToucheWinH(() => { try { band.BeginInvoke((Action)Parler); } catch { } });
         saisie.VisibleChanged += delegate { winH.BarreOuverte = saisie.Visible; };
-        Application.ApplicationExit += delegate { bouche.Taire(); voix.Fermer(); winH.Dispose(); LlamaCpp.Fermer(); };
+        Application.ApplicationExit += delegate { bouche.Taire(); voix.Fermer(); winH.Dispose(); touches.Dispose(); tel.Eteindre(); LlamaCpp.Fermer(); };
         string ouvrir = (Environment.GetEnvironmentVariable("SKYCRAFT_OUVRIR") ?? "").ToLower();
         if (ouvrir.Length > 0) {
             System.Windows.Forms.Timer t0 = new System.Windows.Forms.Timer(); t0.Interval = 300;
@@ -2737,16 +3071,20 @@ public class SkyCraftBarre {
         FenetreReglages r = new FenetreReglages(saisie); r.Onglet(onglet);
         r.ShowDialog(saisie);
         if (r.Ok) { MajModele(); Precharger(); }
+        if (r.Touches) { OuvrirRaccourcis(); return; }
+        if (r.Tel) { string py = TrouverPython(); if (py != null) OuvrirTelephone(py); return; }
         saisie.Activate(); box.Focus();
     }
 
+    void OuvrirRaccourcis() { using (FenetreRaccourcis f = new FenetreRaccourcis(saisie, touches, Programme.Exe, Programme.Script)) f.ShowDialog(saisie); if (saisie.Visible) { saisie.Activate(); box.Focus(); } }
     void OuvrirRemplacant() { string py = TrouverPython(); if (py == null) return; using (FenetreRemplacant f = new FenetreRemplacant(saisie, py)) f.ShowDialog(saisie); saisie.Activate(); box.Focus(); }
     // Ce que le remplacant a fait ou laisse en attente : dit au fur et a mesure, sans deranger une tache.
     double derniereNouvelle;
     void VoirRemplacant() {
         if (proc != null || enQuestion || saisie.Visible) return;
         double t; List<string[]> l = Remplacant.Nouvelles(derniereNouvelle, out t); if (l.Count == 0) return; derniereNouvelle = t;
-        string[] e = l[l.Count - 1]; if (e[1] == "autorise") return; Color c = e[1] == "fini" ? Ui.Vert : e[1] == "attend" ? Ui.Orange : Ui.Violet;
+        string[] e = l[l.Count - 1]; if (e[1] == "autorise") return; loin = false;   // le remplacant ecrit lui-meme au telephone
+        Color c = e[1] == "fini" ? Ui.Vert : e[1] == "attend" ? Ui.Orange : Ui.Violet;
         Afficher((e[2].StartsWith("OpenCode") ? "OpenCode" : "Ton agent") + "  ·  " + e[3], (e[1] == "répond" ? "J'ai répondu : " : e[1] == "attend" ? "Il t'attend. " : "") + e[2], c);
         if (c != Ui.Violet) Sons.Jouer(band.Etat);
         cacheTimer.Interval = 9000; cacheTimer.Stop(); cacheTimer.Start();
@@ -2759,11 +3097,11 @@ public class SkyCraftBarre {
         Eclat.Eteindre(ou); Application.Exit();
     }
     bool eteint, arrivee, prevenu, resteOuvert, fermerApres, bourseSuivie; DateTime derniereActivite = DateTime.UtcNow; System.Windows.Forms.Timer silence;
-    // F8 : micro ferme, il ecoute ; sinon il s'eteint.
+    // Ctrl+Alt : micro ferme, il ecoute ; sinon il s'eteint.
     void Touche() { if (!EnSession && Voix.Installee()) { saisie.Hide(); DebutSession(); Accueillir(); } else Eteindre(); }
     void Accueillir() {
-        if (eteint || !EnSession || proc != null || enQuestion || saisie.Visible) return;
-        Afficher("Je t'écoute", "Parle quand tu veux. « C'est bon » ou F8 pour m'éteindre.", Ui.Violet); band.Montrer(Etat.Pret, "Prêt, je t'écoute"); cacheTimer.Interval = 4000; cacheTimer.Stop(); cacheTimer.Start();
+        if (eteint || !EnSession || proc != null || enQuestion || saisie.Visible) return; if (modeDepart != null) { string m = modeDepart; modeDepart = null; Mode(m); return; }
+        Afficher("Je t'écoute", "Parle quand tu veux. « C'est bon » ou " + Raccourcis.Nom(Raccourcis.Lire()["voix"]) + " pour m'éteindre.", Ui.Violet); band.Montrer(Etat.Pret, Pret()); cacheTimer.Interval = 4000; cacheTimer.Stop(); cacheTimer.Start();
     }
     // ---- Le silence. Ce qui compte : le temps depuis qu'on lui a demande quelque chose, pas les bruits de la piece.
     public const int MinutesSilence = 15;
@@ -2772,7 +3110,7 @@ public class SkyCraftBarre {
         if (proc != null || enQuestion || chargeLm || bourseOccupee || accordBourse != null || box.Text.Trim().Length > 0 || saisie.OwnedForms.Length > 0) { Actif(); return; }
         double m = (t - derniereActivite).TotalMinutes; if (m < MinutesSilence - 0.5 || (!EnSession && resteOuvert)) return;
         // Il te remplace, ou il suit un trade : il reste la, mais n'ecoute plus.
-        bool travail = resteOuvert || bourseSuivie || Remplacant.Missions().Exists(x => Remplacant.Branchee(x) && Remplacant.Active(x));
+        bool travail = resteOuvert || bourseSuivie || tel != null && tel.Active || Remplacant.Missions().Exists(x => Remplacant.Branchee(x) && Remplacant.Active(x));
         if (!prevenu) { prevenu = true; if (EnSession || !travail) { Afficher(travail ? "Micro bientôt coupé" : "Je m'éteins dans 30 secondes", "Dis « reste » si tu as encore besoin de moi.", Ui.Gris); cacheTimer.Interval = 30000; cacheTimer.Stop(); cacheTimer.Start(); } return; }
         if (m < MinutesSilence) return;
         if (!travail) Eteindre(); else if (EnSession) { FinSession(); band.Hide(); }
@@ -2793,16 +3131,31 @@ public class SkyCraftBarre {
             e.SuppressKeyPress = true;
             string tache = box.Text.Trim();
             saisie.Hide();
-            if (tache.Length > 0) Executer(tache);
+            loin = false; if (tache.Length > 0) Executer(tache);
         }
     }
 
-    void OnHotkey(int id) {
-        if (id == HK_BARRE) {
-            if (proc != null) { Arreter(); return; }
-            if (saisie.Visible || EnSession) { saisie.Hide(); FinSession(); return; }
-            MontrerBarre();
-        }
+    void Raccourci(string id) {
+        if (eteint) return;
+        if (id == "voix") { Touche(); return; }
+        if (id == "telephone") { BasculerTelephone(); return; }
+        if (id != "barre") { loin = false; Mode(id); return; }
+        if (proc != null) { Arreter(); return; }
+        if (saisie.Visible) { saisie.Hide(); FinSession(); return; }
+        MontrerBarre();
+    }
+    string Pret() { return mode == null ? "Prêt, je t'écoute" : Modes.Nom(mode) + ", je t'écoute"; }
+    // La touche d'une fonction : le micro s'ouvre et la suite se dit en quelques mots. La meme touche encore : tout redevient normal.
+    void Mode(string id) {
+        if (proc != null || enQuestion || accordBourse != null || saisie.OwnedForms.Length > 0) { if (proc != null && !enQuestion) { Afficher("Une chose à la fois", "Je finis d'abord. « Stop » pour arrêter tout de suite.", Ui.Gris); } return; }
+        modeDepart = null;
+        if (id == "expliquer") { mode = null; if (!EnSession && Voix.Installee()) DebutSession(); saisie.Hide(); Executer("Explique-moi simplement ce qui est affiché à l'écran, et montre-moi l'important avec des dessins. Ne clique sur rien."); return; }
+        mode = id == "" || id == mode ? null : id; Actif();
+        if (!EnSession && Voix.Installee()) DebutSession();
+        if (!EnSession) { if (!saisie.Visible) MontrerBarre(); if (mode != null) lblConv.Text = Modes.Question(mode); return; }   // sans voix, la suite s'ecrit
+        saisie.Hide(); Converser(true);
+        if (mode == null) { Accueillir(); return; }
+        Afficher(Modes.Nom(mode), Modes.Question(mode), Ui.Violet); band.Montrer(Etat.Pret, Pret()); cacheTimer.Interval = 6000; cacheTimer.Stop(); cacheTimer.Start(); DireSiSession(Modes.Question(mode));
     }
 
     // ---- Session vocale : on appuie une fois, puis on parle quand on veut. « Stop » arrete, « raccroche » ferme le micro.
@@ -2834,22 +3187,75 @@ public class SkyCraftBarre {
     void DebutSession() {
         string py = TrouverPython(); if (py == null) return;
         try { voix.Ouvrir(py); } catch { voix.Active = false; Afficher("Voix", "Impossible de démarrer l'écoute.", Ui.Rouge); cacheTimer.Stop(); cacheTimer.Start(); return; }
-        derniereParole = DateTime.UtcNow; adresseJusqua = derniereParole.AddSeconds(Suite); Actif(); mesures = mesuresSon = 0; band.Micro = true; MajConv(); if (saisie.Verre.Image != null) Encrer();   // F8 : la barre ne s'est encore jamais ouverte
+        derniereParole = DateTime.UtcNow; Converser(true); Actif(); mesures = mesuresSon = 0; band.Micro = true; MajConv(); if (saisie.Verre.Image != null) Encrer();   // allume a la voix : la barre ne s'est encore jamais ouverte
     }
     void FinSession() {
         if (voix == null) return;
         phraseTimer.Stop(); debutPhrase = "";
-        voix.Couper(); band.Entendre(0); band.Micro = false; band.Niveau = 0; texteVoix = false; MajConv(); if (saisie.Verre.Image != null) Encrer(); saisie.Invalidate(true); band.Invalidate();
+        mode = null; voix.Couper(); band.Entendre(0); band.Micro = false; band.Niveau = 0; texteVoix = false; MajConv(); if (saisie.Verre.Image != null) Encrer(); saisie.Invalidate(true); band.Invalidate();
         if (proc == null && !band.Ouverte) band.Hide();
     }
-    // Entre deux taches : plus rien a l'ecran, sauf la goutte si le micro est ouvert.
-    void Repos() { if (EnSession && !saisie.Visible) { band.Montrer(Etat.Pret, "Prêt, je t'écoute"); band.Ouvrir(false); if (!band.Visible) band.Show(); } else band.Hide(); }
-    public const int Suite = 90;   // secondes de conversation libre apres chaque echange ; ensuite, un ordre clair ou « SpeakAct » suffit
+    // ---- Le telephone (docs/10, J). Ses ordres suivent le meme chemin que la voix, avec moins de droits : il n'accepte jamais une action
+    // grave et n'ouvre aucun reglage. « loin » : la reponse part au telephone, jusqu'a ce qu'on se serve du PC.
+    Telephone tel; bool loin, verrouille; string dernierLoin = "";
+    void VersTelephone(string t) { if (tel == null || !tel.Active || string.IsNullOrEmpty(t) || dernierLoin.StartsWith(t)) return; dernierLoin = t; tel.Dire(t); }
+    void BasculerTelephone() {
+        if (tel.Active) { tel.Dire("SpeakAct n'écoute plus ce téléphone."); System.Windows.Forms.Timer f = new System.Windows.Forms.Timer(); f.Interval = 1500; f.Tick += delegate { f.Dispose(); tel.Eteindre(); }; f.Start(); loin = false; Afficher("Mon téléphone", "Je ne l'écoute plus.", Ui.Gris); cacheTimer.Interval = 4000; cacheTimer.Stop(); cacheTimer.Start(); return; }
+        string py = TrouverPython(); if (py == null) return;
+        new Thread(() => { string e = Remplacant.Telegram(py, "telephone", ""); try { band.BeginInvoke((Action)(() => { if (e.Length == 0) { tel.Allumer(py); Actif(); } else OuvrirTelephone(py); })); } catch { } }) { IsBackground = true }.Start();
+    }
+    void OuvrirTelephone(string py) { bool allumer; using (FenetreTelegram f = new FenetreTelegram(saisie, py)) { f.ShowDialog(); allumer = f.Allumer; } if (allumer && !tel.Active) { tel.Allumer(py); Actif(); } }
+    void DuTelephone(Dictionary<string, object> d) {
+        string e = d["e"] as string; object v; string question = d.TryGetValue("question", out v) ? v as string : null; Actif();
+        if (e == "pret") { Afficher("Mon téléphone", "Je l'écoute. Envoie ton code dans Telegram pour commencer.", Ui.Violet); cacheTimer.Interval = 6000; cacheTimer.Stop(); cacheTimer.Start(); }
+        else if (e == "ouvert") { Afficher("Mon téléphone", "Relié. Tu peux me parler de n'importe où.", Ui.Vert); cacheTimer.Interval = 6000; cacheTimer.Stop(); cacheTimer.Start(); }
+        else if (e == "bloque") { System.Windows.Forms.Timer f = new System.Windows.Forms.Timer(); f.Interval = 3000; f.Tick += delegate { f.Dispose(); tel.Eteindre(); }; f.Start(); Afficher("Mon téléphone", "Cinq mauvais codes : je n'écoute plus ce téléphone.", Ui.Rouge); }
+        else if (e == "ordre") OrdreDeLoin(d["texte"] as string);
+        else if (e == "vocal") {
+            string py = TrouverPython(); byte[] ogg = Convert.FromBase64String(d["son"] as string); if (!Voix.Installee()) { tel.Dire("La voix n'est pas encore installée sur ton PC. Écris-moi plutôt."); return; }
+            new Thread(() => {
+                byte[] son = null; try { son = Vocal.Lire(ogg, 60); } catch { }
+                band.BeginInvoke((Action)(() => {
+                    if (son == null) { tel.Dire("Je n'ai pas pu lire ce message vocal. Écris-moi plutôt."); return; }
+                    voix.Transcrire(py, son, t => { if (t.Length == 0) tel.Dire("Je n'ai rien entendu dans ce message."); else if (question != null) { tel.Dire("J'ai entendu : « " + t + " »"); tel.Repondre(question, t); } else { tel.Dire("J'ai entendu : « " + t + " »"); OrdreDeLoin(t); } });
+                }));
+            }) { IsBackground = true }.Start();
+        }
+    }
+    static readonly Regex SurLePc = new Regex(@"^\W*(?:(?:mes |les )?raccourcis|shortcuts|aide|commandes|help|remplace[- ]moi|replace me|(?:mode )?robot|(?:mon |le )?(?:téléphone|phone))\W*$", RegexOptions.IgnoreCase);
+    void OrdreDeLoin(string t) {
+        loin = true; dernierLoin = ""; string consigne, rien, m; Paroles.Sens s = Paroles.Lire("SpeakAct, " + t, true, false, out consigne); Paroles.Accord a = Paroles.Comprendre(t, out rien);
+        if (accordBourse != null) { if (s == Paroles.Sens.Arreter || a == Paroles.Accord.Non) accordBourse.Decider(false); else VersTelephone("L'ordre attend la touche Entrée sur ton PC. Réponds non pour l'annuler."); return; }
+        if (s == Paroles.Sens.Arreter) { bool avant = proc != null; if (avant) Arreter(); else VersTelephone("Rien n'est en cours."); return; }
+        if (enQuestion) { reponse = t; Conclure(); return; }
+        if (s == Paroles.Sens.Eteindre || s == Paroles.Sens.Raccrocher) { VersTelephone("D'accord. Je reste là si tu as besoin de moi."); return; }
+        if (s != Paroles.Sens.Consigne) { VersTelephone("Je n'ai pas compris. Dis-moi ce que je dois faire."); return; }
+        if (SurLePc.IsMatch(consigne) || Bourse.EstReglage(consigne)) { VersTelephone("Ce réglage s'ouvre seulement sur ton PC."); return; }
+        if ((m = Modes.Demande(consigne)) != null) { mode = m == "" ? null : m; VersTelephone(mode == null ? "Mode normal." : Modes.Nom(mode) + ". " + Modes.Question(mode)); return; }
+        if (proc != null) { Guider(consigne); VersTelephone("Compris, j'en tiens compte."); return; }
+        if (verrouille) { VersTelephone("Ton PC est verrouillé : je ne vois plus l'écran. Déverrouille-le d'abord."); return; }
+        if (saisie.OwnedForms.Length > 0) { VersTelephone("Une fenêtre de réglages est ouverte sur ton PC. Je ne peux rien faire avant qu'elle soit fermée."); return; }
+        string spec = Reglages.Spec(), f = Reglages.Fournisseur(spec); if (!Consentement.Donne(spec) || !Reglages.ACle(f)) { VersTelephone("Fais une première tâche sur ton PC : je dois avoir ton accord et ta clé avant de regarder l'écran."); return; }
+        VersTelephone("Je m'en occupe."); derniereConsigne = DateTime.UtcNow; fermerApres = false; saisie.Hide(); Executer(consigne);
+    }
+    // Entre deux taches : plus rien a l'ecran, sauf la goutte si le micro est ouvert ou si le telephone est ecoute.
+    void Repos() { if (!EnSession && tel != null && tel.Active && !saisie.Visible) { band.Montrer(Etat.Pause, "J'écoute ton téléphone"); band.Ouvrir(false); if (!band.Visible) band.Show(); return; }
+        if (EnSession && !saisie.Visible) { band.Montrer(Etat.Pret, Pret()); band.Ouvrir(false); if (!band.Visible) band.Show(); } else band.Hide(); }
+    public const int Suite = 90;   // secondes pendant lesquelles une question ou un seul mot suffit ; un ordre clair marche toujours
+    // Une phrase sans verbe d'ordre (« le site de la banque ») n'est prise qu'une fois, courte, juste apres un echange voulu.
+    // Sans cela, une television ou une autre personne enchainait des taches : chaque phrase rouvrait la porte a la suivante.
+    public const int Libre = 25; DateTime libreJusqua; bool parLibre;
+    void Converser(bool voulu) { adresseJusqua = DateTime.UtcNow.AddSeconds(Suite); libreJusqua = voulu ? DateTime.UtcNow.AddSeconds(Libre) : DateTime.MinValue; }
+    bool Acceptee(string t) {
+        bool libre = Paroles.Libre(t); if (!libre) { parLibre = false; return true; }
+        bool permise = Paroles.Courte(t) && (proc != null ? !parLibre : DateTime.UtcNow < libreJusqua && !chargeLm || chargeLm && !parLibre);
+        libreJusqua = DateTime.MinValue; if (permise) parLibre = true; return permise;
+    }
     void OnNiveau(double v) {
         bool parle = voix.Parole > 0; band.Entendre(voix.Parole); mesures++; if (SonDuPC.Joue()) mesuresSon++;
         if (proc == null && !enQuestion && !band.Ouverte && band.Visible) {   // on voit qu'il entend
             if (parle) band.Montrer(Etat.Ecoute, "Je t'écoute…");
-            else if (band.Etat == Etat.Ecoute && (DateTime.UtcNow - derniereParole).TotalMilliseconds > 900) band.Montrer(Etat.Pret, "Prêt, je t'écoute");
+            else if (band.Etat == Etat.Ecoute && (DateTime.UtcNow - derniereParole).TotalMilliseconds > 900) band.Montrer(Etat.Pret, Pret());
         }
         if (parle) derniereParole = DateTime.UtcNow;
     }
@@ -2864,10 +3270,12 @@ public class SkyCraftBarre {
     public SkyCraftBarre() { bourseTimer.Interval = 60000; bourseTimer.Tick += delegate { SuivreBourse(); }; phraseTimer.Tick += delegate { if (ParleEncore()) return; phraseTimer.Stop(); if (enQuestion) Conclure(); else { string d = debutPhrase; debutPhrase = ""; if (d.Length > 0) Faire(d); } }; }
     bool ParleEncore() { return voix != null && voix.Active && !voix.Sourde && (voix.Parole > 0 || (DateTime.UtcNow - derniereParole).TotalMilliseconds < 500); }
     void OnPhrase(string t) {
+        loin = false;
         bool son = mesures > 0 && mesuresSon * 4 > mesures; mesures = mesuresSon = 0; string consigne;
         if (texteVoix) { box.Text = ""; texteVoix = false; }
         Paroles.Sens s = Paroles.Lire(t, debutPhrase.Length > 0 || Attendue(), son, out consigne);
-        if (prevenu && !son && s != Paroles.Sens.Eteindre && t.Trim().Length > 0) { Actif(); if (s == Paroles.Sens.PasPourMoi || Regex.IsMatch(t, @"^\W*(?:non[\s,]+)?(?:reste|attends|stay|wait)\b", RegexOptions.IgnoreCase)) { adresseJusqua = DateTime.UtcNow.AddSeconds(Suite); Afficher("D'accord", "Je reste avec toi.", Ui.Violet); cacheTimer.Interval = 3000; cacheTimer.Stop(); cacheTimer.Start(); return; } }
+        if (s == Paroles.Sens.Consigne && debutPhrase.Length == 0 && !enQuestion && accordBourse == null && !Acceptee(t)) { s = Paroles.Sens.PasPourMoi; consigne = ""; }
+        if (prevenu && !son && s != Paroles.Sens.Eteindre && t.Trim().Length > 0) { Actif(); if (s == Paroles.Sens.PasPourMoi || Regex.IsMatch(t, @"^\W*(?:non[\s,]+)?(?:reste|attends|stay|wait)\b", RegexOptions.IgnoreCase)) { Converser(true); Afficher("D'accord", "Je reste avec toi.", Ui.Violet); cacheTimer.Interval = 3000; cacheTimer.Stop(); cacheTimer.Start(); return; } }
         if (accordBourse != null) {   // la voix peut refuser un ordre, jamais l'accepter (regle 15)
             string rien; Paroles.Accord a = Paroles.Comprendre(t, out rien);
             if (s == Paroles.Sens.Arreter || a == Paroles.Accord.Non) accordBourse.Decider(false); else if (a == Paroles.Accord.Oui && !son) DireSiSession("Pour ça, appuie sur la touche Entrée.");
@@ -2893,14 +3301,19 @@ public class SkyCraftBarre {
         derniereConsigne = DateTime.UtcNow; Actif(); fermerApres = false; if (bouche != null) TaireBouche();
         if (proc != null) Guider(consigne);
         else if (Regex.IsMatch(consigne, @"^\s*(?:remplace[- ]moi|prends ma place|replace me|(?:mode )?robot\W*$)", RegexOptions.IgnoreCase)) { MontrerBarre(); OuvrirRemplacant(); }
+        else if (Modes.Demande(consigne) != null) Mode(Modes.Demande(consigne));
+        else if (Regex.IsMatch(consigne, @"^\W*(?:mon |le )?(?:téléphone|phone)\W*$", RegexOptions.IgnoreCase)) BasculerTelephone();
+        else if (Regex.IsMatch(consigne, @"^\W*(?:(?:mes |les )?raccourcis|shortcuts)\W*$", RegexOptions.IgnoreCase)) { MontrerBarre(); OuvrirRaccourcis(); }
         else if (Regex.IsMatch(consigne, @"^\W*(?:aide|commandes|help)\W*$", RegexOptions.IgnoreCase)) { MontrerBarre(); OuvrirAide(); }
         else { saisie.Hide(); Executer(consigne); }
     }
     // « Continue le projet X » reprend Claude directement : ni ecran, ni souris, ni modele a payer.
     void Executer(string tache) {
+        if (mode == "montage") tache = Modes.Montage(tache);
         string projet = Regex.IsMatch(tache, @"\b(?:contin|repren|poursui|avance|resume|carry on|keep working)", RegexOptions.IgnoreCase) ? Remplacant.ProjetNomme(tache, Remplacant.ProjetsRecents()) : null, py = TrouverPython();
+        if (projet == null && mode == "remplacant") projet = Remplacant.ProjetNomme("continue le projet " + tache, Remplacant.ProjetsRecents());
         if (projet == null && py != null && Bourse.EstReglage(tache)) { using (FenetreBourse f = new FenetreBourse(saisie, py)) f.ShowDialog(); bourseTimer.Start(); return; }
-        if (projet == null && py != null && Bourse.EstPour(tache)) { Trader(py, tache); return; }
+        if (projet == null && py != null && (Bourse.EstPour(tache) || mode == "bourse" && Modes.PourLaBourse(tache))) { Trader(py, tache); return; }
         if (projet == null || py == null) { Lancer(tache); return; }
         cacheTimer.Stop(); Afficher("Je reprends " + Path.GetFileName(projet), "J'ouvre Claude Code là où il s'est arrêté…", Ui.Violet);
         new Thread(() => { string r; try { r = Remplacant.Continuer(py, projet, tache); } catch (Exception e) { r = e.Message; } band.BeginInvoke((Action)(() => { Afficher("Projet", r, Ui.Vert); DireSiSession(r); cacheTimer.Interval = 9000; cacheTimer.Start(); })); }) { IsBackground = true }.Start();
@@ -2922,6 +3335,7 @@ public class SkyCraftBarre {
             if (t.Length > 0) { Afficher("Trading", t, Bourse.Vrai(r, "erreur") ? Ui.Orange : Ui.Vert); DireSiSession(t); cacheTimer.Interval = 14000; cacheTimer.Stop(); cacheTimer.Start(); }
             bourseTimer.Start(); return;
         }
+        if (loin) VersTelephone(t + " L'ordre attend la touche Entrée sur ton PC. Sans elle, je n'envoie rien.");
         band.Hide(); FenetreAccord a = new FenetreAccord(Bourse.Texte(r, "titre"), Bourse.Texte(r, "detail")); accordBourse = a; string exact = new JavaScriptSerializer().Serialize(ordre);
         a.Choisi += oui => {
             accordBourse = null; if (bouche != null) TaireBouche();
@@ -2934,7 +3348,7 @@ public class SkyCraftBarre {
     }
     // Trades finis et occasions : seulement si un trade est ouvert ou si la surveillance est en marche.
     void SuivreBourse() {
-        string py = TrouverPython(); if (py == null || bourseOccupee || accordBourse != null || proc != null || enQuestion || saisie.Visible || !File.Exists(Path.Combine(Reglages.Dir, "bourse.dat"))) return;
+        string py = TrouverPython(); if (py == null || bourseOccupee || accordBourse != null || proc != null || enQuestion || saisie.Visible || !File.Exists(Path.Combine(Bourse.Dossier, "bourse.dat"))) return;
         EnBourse(py, "etat", "", e => {
             bourseSuivie = Bourse.Vrai(e, "suivi"); if (!bourseSuivie) { bourseTimer.Stop(); return; }
             EnBourse(py, "suivre", "", r => { if (!Bourse.Vrai(r, "erreur") && r.Count > 0 && proc == null && !enQuestion && accordBourse == null) { if (r.ContainsKey("ordre")) try { Bourse.OuvrirGraphique(); } catch { } MontrerBourse(py, r); } });
@@ -2943,7 +3357,7 @@ public class SkyCraftBarre {
     void Sourd(bool oui) { if (voix == null || !voix.Active) return; voix.Sourde = oui; band.Entendre(0); band.Micro = !oui; band.Invalidate(); if (!oui) { derniereParole = DateTime.UtcNow; mesures = mesuresSon = 0; } }
     void TaireBouche() { bouche.Taire(); Sourd(false); }
     // En session vocale, il repond a voix haute. Le micro est ferme le temps de la phrase, puis rouvert pour la suite.
-    void DireSiSession(string t) { if (bouche == null || !EnSession) return; bouche.Dire(t, () => Sourd(true), dit => { Sourd(false); if (proc == null) adresseJusqua = DateTime.UtcNow.AddSeconds(Suite); }); }
+    void DireSiSession(string t) { if (bouche == null || !EnSession) return; bouche.Dire(t, () => Sourd(true), dit => { Sourd(false); if (proc == null) Converser(!parLibre); }); }
     // Une consigne dite pendant la tache : le moteur la prend en compte a l'etape suivante.
     void Guider(string t) {
         Noter("consigne: " + t);
@@ -2954,7 +3368,7 @@ public class SkyCraftBarre {
 
     // Ouvre la goutte avec un message.
     void Afficher(string l1, string l2, Color c) {
-        if (l1 != null) band.L1.Text = l1;
+        if (l1 != null) band.L1.Text = l1; if (loin && c != Ui.Violet) VersTelephone(l2);
         if (c == Ui.Vert) band.Montrer(Etat.Fini, "Terminé"); else if (c == Ui.Rouge) band.Montrer(Etat.Probleme, "Problème"); else if (c == Ui.Orange) band.Montrer(Etat.Besoin, "Regarde ici"); else if (c == Ui.Gris) band.Montrer(Etat.Pause, "Info");
         band.L2.Text = l2; band.Lueur = c; band.Ouvrir(true); band.Invalidate();
         if (!band.Visible && !bandFerme) band.Show();
@@ -3159,15 +3573,17 @@ public class SkyCraftBarre {
         if (reponseTimer == null) { reponseTimer = new System.Windows.Forms.Timer(); reponseTimer.Tick += delegate { Repondre(false); }; }
         reponseTimer.Stop(); reponseTimer.Interval = DelaiReponse; reponseTimer.Start();
         // Sans la ligne « question », ou en cas de doute, l'action est grave : seule la touche Entree l'accepte (regle 15).
-        ordinaire = questionOrdinaire && questionDite != null; bool parVoix = ordinaire && EnSession; string phrase = questionDite ?? "Je peux le faire ?"; questionOrdinaire = false; questionDite = null; reponse = ajout = ""; redemande = false; debutPhrase = ""; phraseTimer.Stop();
+        ordinaire = questionOrdinaire && questionDite != null; bool parVoix = ordinaire && (EnSession || loin); string phrase = questionDite ?? "Je peux le faire ?"; questionOrdinaire = false; questionDite = null; reponse = ajout = ""; redemande = false; debutPhrase = ""; phraseTimer.Stop();
         band.Montrer(Etat.Besoin, parVoix ? "Oui ou non ?" : "J'ai besoin de toi");
         if (!Application.MessageLoop) { Afficher("Ton accord ?   ·   sans réponse : non", q, Ui.Orange); return; }   // tests : pas de fenetre
         band.Ouvrir(false); if (!band.Visible) band.Show();
         if (!parVoix) { band.Hide(); accord = new FenetreAccord(phrase); accord.Choisi += oui => { if (oui) { Repondre(true); if (ajout.Length > 0) Guider(ajout); } else Repondre(false); }; accord.Ouvrir(); }
+        if (loin) { VersTelephone(phrase + (ordinaire ? " Réponds oui ou non, dans la minute." : " Ça, je ne le fais qu'avec la touche Entrée de ton PC. Sans elle, je ne le fais pas.")); if (ordinaire) return; }
         Demander(phrase + (ordinaire && !parVoix ? " Entrée pour oui, Échap pour non." : parVoix ? "" : " Appuie sur Entrée pour oui."), phrase);
     }
     bool questionOrdinaire, ordinaire, redemande; string questionDite, reponse = "", ajout = "";
     void Demander(string dite, string ecrite) {
+        if (loin && enQuestion && ecrite.Length < dite.Length && dite.StartsWith("Je n'ai") || loin && ecrite.Length == 0) { VersTelephone(dite); return; }
         if (bouche == null) return;
         bouche.Dire(dite, () => Sourd(true), dit => { Sourd(false); if (enQuestion && !dit) { Sons.Jouer(Etat.Besoin); if (accord == null) Afficher("Oui ou non ?", ecrite, Ui.Orange); } });
     }
@@ -3198,7 +3614,7 @@ public class SkyCraftBarre {
     void Fini() {
         if (enQuestion) { enQuestion = false; reponseTimer.Stop(); phraseTimer.Stop(); FermerAccord(); }
         if (bouche != null) TaireBouche();
-        consignesOuvertes = false; adresseJusqua = DateTime.UtcNow.AddSeconds(Suite); derniereParole = DateTime.UtcNow;   // la suite de la conversation
+        consignesOuvertes = false; Converser(!parLibre); derniereParole = DateTime.UtcNow;   // la suite de la conversation
         if (calque != null) { if (arretUser) calque.Effacer(); else calque.Finir(); }
         tokTimer.Stop(); LireTokensRun();
         int code = -1; try { code = proc.ExitCode; } catch { }
@@ -3233,6 +3649,9 @@ $pret = (Test-Path -LiteralPath $exe) -and (Test-Path -LiteralPath "$exe.sha256"
 if (-not $pret) {
     try {
         New-Item -ItemType Directory -Force (Split-Path -Parent $exe) | Out-Null
+        # Le veilleur (la touche qui allume) tourne depuis ce fichier : il s'arrete, et repart a la fin avec la nouvelle version.
+        $fin = $null; $veillait = [Threading.EventWaitHandle]::TryOpenExisting('Local\SpeakActVeilleurFin', [ref]$fin)
+        if ($veillait) { $fin.Set() | Out-Null; $fin.Dispose(); $m = $null; for ($i = 0; $i -lt 30 -and [Threading.Mutex]::TryOpenExisting('Local\SpeakActVeilleur', [ref]$m); $i++) { $m.Dispose(); Start-Sleep -Milliseconds 100 } }
         Remove-Item "$exe.sha256", "$exe.ancien" -Force -ErrorAction SilentlyContinue
         $neuf = Join-Path (Split-Path -Parent $exe) 'SpeakAct-neuf.exe'
         Add-Type -ReferencedAssemblies $references -TypeDefinition $code -OutputAssembly $neuf -OutputType WindowsApplication
@@ -3241,6 +3660,7 @@ if (-not $pret) {
         [IO.File]::WriteAllText("$exe.sha256", $empreinte); $pret = $true
     } catch { Write-Warning "SpeakAct.exe n'a pas pu etre prepare : $($_.Exception.Message)" }
 }
+if ($veillait -and $pret) { try { Start-Process -FilePath $exe -ArgumentList "`"$PSCommandPath`" --veille" } catch { } }
 if ($Preparer) { return }
 if ($pret) { try { Start-Process -FilePath $exe -ArgumentList "`"$PSCommandPath`""; return } catch { } }
 # Un PC qui refuse ce programme : on demarre comme avant, plus lentement.

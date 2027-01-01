@@ -81,6 +81,12 @@ else:
         }
     }
 
+    It 'la barre lit le graphique et le suivi dans le dossier où bourse.py les écrit' {
+        $python = Join-Path $PSScriptRoot '..\..\.tools\freefall-python\cpython-3.12.13-windows-x86_64-none\python.exe'
+        $fichier = Join-Path $TestDrive 'dossier.py'; Set-Content $fichier 'import sys; sys.path.insert(0, sys.argv[1]); import bourse; print(bourse.DOSSIER)' -Encoding UTF8
+        & $python -B -X utf8 $fichier (Resolve-Path (Join-Path $PSScriptRoot '..\..\legacy')) | Should -Be ([Bourse]::Dossier)
+    }
+
     It 'la bibliothèque du graphique est celle qui a été vérifiée' {
         (Get-FileHash (Join-Path $PSScriptRoot '..\..\legacy\lightweight-charts.js') -Algorithm SHA256).Hash | Should -Be 'C46C8CF0ECE6DBB2C827220AC3C4F530B839766B3F87EC604C6E4A4587F48CBD'
     }

@@ -28,6 +28,13 @@ function Uninstall-SkyCraft {
         Remove-Item -LiteralPath $Verrou -Force -ErrorAction SilentlyContinue
         return $arrete
     }
+    # Le veilleur (SpeakAct eteint, il attend seulement la touche) s'arrete a ce signe.
+    function Stop-Veilleur {
+        $fin = $null; $m = $null
+        if (-not [Threading.EventWaitHandle]::TryOpenExisting('Local\SpeakActVeilleurFin', [ref]$fin)) { return }
+        $fin.Set() | Out-Null; $fin.Dispose()
+        for ($i = 0; $i -lt 50 -and [Threading.Mutex]::TryOpenExisting('Local\SpeakActVeilleur', [ref]$m); $i++) { $m.Dispose(); Start-Sleep -Milliseconds 100 }
+    }
     # Une barre toujours ouverte (ancienne version sans verrou) garde son mutex : on s'arrete en disant quoi faire.
     function Assert-AucuneBarre {
         $m = $null
@@ -38,7 +45,7 @@ function Uninstall-SkyCraft {
     }
 
     Step 'Arret de SpeakAct'
-    Stop-BarreSkyCraft (Join-Path $Dir 'barre.pid') | Out-Null
+    Stop-BarreSkyCraft (Join-Path $Dir 'barre.pid') | Out-Null; Stop-Veilleur
     Assert-AucuneBarre
 
     Step 'Raccourcis'

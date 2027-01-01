@@ -700,6 +700,28 @@ A_FAIRE = (
 )
 
 
+def geste_connu(phrase: str):
+    """(module, geste, valeur) si la phrase est un geste que SpeakAct fait seul."""
+    import directs
+    import reflexes
+
+    for module in (directs, reflexes):
+        if g := module.comprendre(phrase):
+            return module, *g
+    return None
+
+
+def preparer_les_directs() -> None:
+    """Un geste direct ne passe pas par le garde-fou : il ne touche à rien de ce que le garde-fou retiendrait."""
+    import directs
+
+    from freefall.decide import local
+
+    grave_ici = re.compile(rf"\b(?:{local._RISKY_WORDS}|{MOTS_A_RISQUE})\b", re.IGNORECASE)
+    directs.sensible = lambda nom: bool(local.risky(nom) or grave_ici.search(nom) or TACHE_MESSAGE.search(nom) or LIEUX_GRAVES.search(nom) or COMMANDES_GRAVES.search(nom))
+    directs.secret = secret_bancaire
+
+
 def essayer_les_reflexes(tache: str) -> tuple[str, bool]:
     """Fait sans modèle ce qui est connu. Rend la tâche qui reste, et si tout est fini."""
     import reflexes
@@ -710,34 +732,42 @@ def essayer_les_reflexes(tache: str) -> tuple[str, bool]:
     if film := realisateur.essayer(phrase):
         print(f"result: {film[0]} after 0 turn(s), 1 command(s): {film[1]}", flush=True)
         return tache, True
-    premier, reste = phrase, ""
-    geste = reflexes.comprendre(phrase)
-    if geste is None:
-        premier, reste = reflexes.decouper(phrase)
-        geste = reflexes.comprendre(premier) if reste else None
-    if geste is None and (ou := reflexes.lieu(phrase)):
+    preparer_les_directs()
+    faits, reste, neuve = [], phrase, False
+    while reste:
+        premier, suite = reste, ""
+        geste = geste_connu(premier)
+        if geste is None:
+            premier, suite = reflexes.decouper(reste)
+            geste = geste_connu(premier) if suite else None
+        if geste is None:
+            break
+        module, action, valeur = geste
+        print(f"cmd 0.1  {premier}", flush=True)
+        try:
+            etat, dit = module.faire(action, valeur)
+        except Exception as exc:  # un réflexe raté n'empêche jamais le modèle d'essayer
+            print(f"reflex failed: {type(exc).__name__}", flush=True)
+            break
+        if not etat:
+            break
+        faits.append(premier)
+        if etat == "asked" or not suite:
+            reste_a_dire = f" Je n'ai pas fait la suite : « {suite} »." if suite else ""
+            print(f"result: {etat} after 0 turn(s), {len(faits)} command(s): {dit}{reste_a_dire}", flush=True)
+            return tache, True
+        neuve = action == "ouvrir" and reflexes.page_neuve(valeur)
+        reste = suite
+    if faits:
+        ou = " An empty new tab is ready to type in." if neuve else ""
+        return f"{tache.replace(phrase, reste, 1)} -- Where things stand: only this was done just before: {', '.join(faits)}.{ou} {A_FAIRE}", False
+    if ou := reflexes.lieu(phrase):
         # L'application est mise devant tout de suite ; le modèle fait le reste.
         ouverte = any(reflexes.correspond(f, ou) for f in reflexes.fenetres())
         with contextlib.suppress(Exception):
             if reflexes.faire("aller" if ouverte else "ouvrir", ou)[0] == "done":
                 return f"{tache} -- Where things stand: {ou} is open and in front. {A_FAIRE}", False
-    if geste is None:
-        return tache, False
-    print(f"cmd 0.1  {premier}", flush=True)
-    try:
-        etat, dit = reflexes.faire(*geste)
-    except Exception as exc:  # un réflexe raté n'empêche jamais le modèle d'essayer
-        print(f"reflex failed: {type(exc).__name__}", flush=True)
-        return tache, False
-    if not etat:
-        return tache, False
-    if etat == "asked" or not reste:
-        print(f"result: {etat} after 0 turn(s), 1 command(s): {dit}", flush=True)
-        return tache, True
-    neuve = geste[0] == "ouvrir" and reflexes.page_neuve(geste[1])
-    suite = tache.replace(phrase, reste, 1)
-    ou = " An empty new tab is ready to type in." if neuve else ""
-    return f"{suite} -- Where things stand: only this was done just before: {premier}.{ou} {A_FAIRE}", False
+    return tache, False
 
 
 def main() -> int:

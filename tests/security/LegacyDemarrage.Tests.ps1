@@ -31,16 +31,16 @@ Describe 'F12 : démarrage avec Windows en option, désactivé par défaut' {
         $d = New-Dossiers
         Set-RaccourcisSkyCraft -Startup $d.Startup -Programs $d.Programs -Dir $d.Dir -Barre $d.Barre
         Join-Path $d.Programs 'SpeakAct.lnk' | Should -Exist
-        (New-Object -ComObject WScript.Shell).CreateShortcut((Join-Path $d.Programs 'SpeakAct.lnk')).Hotkey | Should -BeExactly 'F8'
+        (New-Object -ComObject WScript.Shell).CreateShortcut((Join-Path $d.Programs 'SpeakAct.lnk')).Hotkey | Should -BeIn '', '+'
         Join-Path $d.Startup 'SpeakAct.lnk' | Should -Not -Exist
     }
 
-    It 'SpeakAct.exe prêt : les raccourcis le lancent, et avec Windows le micro reste fermé' {
+    It 'SpeakAct.exe prêt : les raccourcis le lancent, et avec Windows seul le veilleur attend la touche' {
         $d = New-Dossiers; Set-Content (Join-Path $d.Dir 'SpeakAct.exe') 'x'
         Set-RaccourcisSkyCraft -Startup $d.Startup -Programs $d.Programs -Dir $d.Dir -Barre $d.Barre -AvecWindows
         $w = New-Object -ComObject WScript.Shell; $m = $w.CreateShortcut((Join-Path $d.Programs 'SpeakAct.lnk')); $s = $w.CreateShortcut((Join-Path $d.Startup 'SpeakAct.lnk'))
         $m.TargetPath | Should -Match 'SpeakAct\.exe$'; $m.Arguments | Should -Match 'skycraft\.ps1"$'; $m.Arguments | Should -Not -Match 'discret'
-        $s.Arguments | Should -Match '--discret$'
+        $s.Arguments | Should -Match '--veille$'
     }
 
     It 'avec l''option : le raccourci de démarrage est créé' {
@@ -66,6 +66,6 @@ Describe 'F12 : démarrage avec Windows en option, désactivé par défaut' {
     }
 
     It 'l''installeur .exe crée la case « avec Windows » décochée' {
-        $cs | Should -Match 'cDemarrage\s*=\s*new Case\("Lancer SpeakAct avec Windows",\s*false\)'
+        $cs | Should -Match 'cDemarrage\s*=\s*new Case\("Ctrl\+Alt prêt dès l''allumage du PC",\s*false\)'
     }
 }

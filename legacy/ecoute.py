@@ -5,11 +5,13 @@ Usage : python -I ecoute.py --paquets DOSSIER [--installer | --verifier | --fich
 Sortie, une ligne JSON par événement :
   {"e":"pret"}  {"e":"niveau","v":0.4,"voix":0.6}  {"e":"partiel","texte":"ouvre"}  {"e":"phrase","texte":"Ouvre Chrome","ms":210}
   {"e":"erreur","texte":"..."}
-Entrée : « pause » coupe le micro, « reprise » le rouvre, « fin » (ou la fermeture de stdin) arrête tout.
+Entrée : « pause » coupe le micro, « reprise » le rouvre, « fin » (ou la fermeture de stdin) arrête tout. « son » puis du PCM en
+base64 (un message vocal du téléphone) rend {"e":"dictee","texte":"..."}. Avec --muet, le micro reste fermé jusqu'à « reprise ».
 Le son n'est jamais écrit sur le disque ni envoyé. Le micro est fermé dès que ce programme s'arrête.
 """
 
 import argparse
+import base64
 import collections
 import contextlib
 import ctypes
@@ -191,6 +193,9 @@ class Transcripteur(threading.Thread):
             self.occupe = True
             t0 = time.perf_counter()
             try:
+                if finie == "dictee":
+                    dire("dictee", texte=nettoyer(" ".join(self.transcrire(bout, FREQUENCE) for bout in bouts(son))))
+                    continue
                 texte = nettoyer(self.transcrire(son, FREQUENCE))
                 if finie:
                     dire("phrase", texte=texte, ms=round((time.perf_counter() - t0) * 1000))
@@ -200,6 +205,19 @@ class Transcripteur(threading.Thread):
                 dire("erreur", texte=f"Transcription impossible : {type(exc).__name__}")
             finally:
                 self.occupe = False
+
+
+def bouts(son: bytes, maximum: int = 25) -> list[bytes]:
+    """Un long message, coupé aux endroits les plus calmes : le modèle comprend mal plus de 30 secondes d'un coup."""
+    from freefall.audio.vad import rms_dbfs
+
+    morceaux, pas = [], MORCEAU * 2
+    while len(son) > maximum * FREQUENCE * 2:
+        fin = maximum * FREQUENCE * 2 // pas
+        calme = min(range(fin - 5000 // 30, fin), key=lambda i: rms_dbfs(son[i * pas : (i + 1) * pas]))
+        morceaux.append(son[: calme * pas])
+        son = son[calme * pas :]
+    return [*morceaux, son]
 
 
 class Decoupeur:
@@ -260,7 +278,7 @@ def ordres(file: queue.Queue) -> None:
     file.put("fin")  # la barre est fermée
 
 
-def ecouter(transcrire) -> int:
+def ecouter(transcrire, muet: bool = False) -> int:
     from freefall.audio.vad import rms_dbfs
 
     file: queue.Queue = queue.Queue()
@@ -268,7 +286,7 @@ def ecouter(transcrire) -> int:
     t = Transcripteur(transcrire)
     d = Decoupeur(t)
     try:
-        choix = ChoixMicro()
+        choix = None if muet else ChoixMicro()
     except OSError as exc:
         dire("erreur", texte=str(exc))
         return 3
@@ -280,12 +298,19 @@ def ecouter(transcrire) -> int:
     try:
         while True:
             try:
-                ordre = file.get(block=choix.micro is None)
+                ordre = file.get(block=choix is None or choix.micro is None)
             except queue.Empty:
                 ordre = None
             if ordre == "fin":
                 return 0
-            if ordre == "pause" and choix.micro is not None:
+            if ordre and ordre.startswith("son "):
+                t.travaux.put((-1, base64.b64decode(ordre[4:]), "dictee"))
+                continue
+            if choix is None:
+                if ordre != "reprise":
+                    continue
+                choix = ChoixMicro()
+            elif ordre == "pause" and choix.micro is not None:
                 choix.fermer()  # vraiment coupé : le témoin de Windows s'éteint aussi
                 d.vider()
             elif ordre == "reprise" and choix.micro is None:
@@ -307,7 +332,8 @@ def ecouter(transcrire) -> int:
         dire("erreur", texte=str(exc))
         return 3
     finally:
-        choix.fermer()
+        if choix is not None:
+            choix.fermer()
 
 
 def transcrire_fichier(chemin: str, transcrire) -> int:
@@ -334,6 +360,7 @@ def main() -> int:
     p.add_argument("--installer", action="store_true")
     p.add_argument("--verifier", action="store_true")
     p.add_argument("--fichier")
+    p.add_argument("--muet", action="store_true")
     a = p.parse_args()
     sys.path.insert(0, a.paquets)
     from freefall.audio import local_speech as parole
@@ -363,7 +390,7 @@ def main() -> int:
     def transcrire(son: bytes, frequence: int) -> str:
         return parole._run(MODELE, son, frequence)
 
-    return transcrire_fichier(a.fichier, transcrire) if a.fichier else ecouter(transcrire)
+    return transcrire_fichier(a.fichier, transcrire) if a.fichier else ecouter(transcrire, a.muet)
 
 
 if __name__ == "__main__":

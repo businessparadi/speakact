@@ -31,3 +31,12 @@ pas par la barre. Pages web, messagerie, jeux et cartes n'ont pas été essayés
 
 L'examen n'est pas fini : le crédit OpenRouter s'est épuisé. Les tâches 6 à 8 et l'aide de l'expert ne sont pas mesurées.
 Coût total depuis le début du projet : 0,19 $.
+
+## 31 décembre 2026, gestes sans IA
+
+| Tâche jamais mesurée avant | Résultat | Durée |
+|---|---|---|
+| 8. Créer le dossier « Tri » | réussie, sans IA (`examen.py`) | 2,5 s |
+| 7. Renommer « plage » en « mer » | ratée dans `examen.py` : une autre fenêtre est repassée devant. Réussie en appelant le geste, l'Explorateur devant | - |
+
+Un seul passage chacune. Les dix tâches du Bloc-notes n'ont pas été rejouées : le Bloc-notes du propriétaire était ouvert.

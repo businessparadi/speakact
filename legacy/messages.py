@@ -1,17 +1,24 @@
 """Prévient l'utilisateur sur Telegram quand il est remplacé, et lit sa réponse à une question posée (docs/10, G).
 
-Telegram n'est lu que pendant qu'une question attend. Un message qui ne répond pas à une question ouverte ne fait rien.
+Telegram n'est lu que pendant qu'une question attend, ou pendant que l'utilisateur commande son PC depuis le téléphone (docs/10, J).
+Sinon, un message qui ne répond pas à une question ouverte ne fait rien.
 
     messages.py preparer    clé du bot sur stdin ; affiche un lien à usage unique
     messages.py attendre    attend que l'utilisateur ouvre ce lien, puis enregistre sa conversation
     messages.py essayer | oublier | etat
     messages.py envoyer     message sur stdin (appelé par remplacant.py)
+    messages.py code        code choisi par l'utilisateur sur stdin ; seule son empreinte est gardée
+    messages.py telephone   dit ce qui manque pour commander depuis le téléphone : relier, code ou rien
+    messages.py ecouter     donne à la barre les ordres du téléphone, une ligne JSON chacun, tant qu'elle est ouverte
 
 La clé est chiffrée par Windows pour cet utilisateur. Elle fait partie de l'adresse appelée : aucune adresse n'est affichée.
 """
 
+import base64
 import contextlib
 import ctypes
+import hashlib
+import hmac
 import json
 import msvcrt
 import os
@@ -19,6 +26,7 @@ import re
 import secrets
 import subprocess
 import sys
+import threading
 import time
 import urllib.error
 import urllib.request
@@ -158,7 +166,8 @@ def boite():
         ranger(f, d)
 
 
-def relever(duree: float) -> None:
+def relever(duree: float, autre=None) -> None:
+    """« autre » reçoit (message, question ouverte ou None) pour ce qui n'est pas une réponse écrite. Sans lui, c'est ignoré."""
     lien = lire(LIEN)
     if not lien:
         return time.sleep(1)
@@ -168,7 +177,7 @@ def relever(duree: float) -> None:
         nouvelles = appeler(lien["cle"], "getUpdates", duree + 15, offset=suivant, timeout=duree, allowed_updates=["message"])
     except (ConnectionError, Echec):
         return time.sleep(3)
-    avis = set()
+    avis, ordres = set(), []
     with boite() as d:
         for n in nouvelles:
             d["suivant"] = max(d["suivant"], n["update_id"] + 1)
@@ -177,13 +186,16 @@ def relever(duree: float) -> None:
             if m.get("chat", {}).get("id") != lien["chat"] or m.get("from", {}).get("id") != lien["chat"] or m["chat"].get("type") != "private" or "forward_origin" in m:
                 continue
             avant = {k: v[0] for k, v in d["ouvertes"].items() if int(k) < m["message_id"]}  # jamais une question posée après
-            if not avant:
+            if not avant or autre and re.match(r"\W*speak\s?act\b", m.get("text") or "", re.IGNORECASE):
+                ordres.append((m, None))
                 continue
             vise = str(m["reply_to_message"]["message_id"]) if m.get("reply_to_message") else None
             if vise and vise not in avant:
                 avis.add("Cette question est déjà réglée. Je n'ai rien transmis.")
             elif not vise and len(set(avant.values())) > 1:
                 avis.add("Plusieurs questions t'attendent. Fais glisser celle que tu veux, puis réponds.")
+            elif autre and "voice" in m:
+                ordres.append((m, avant[vise] if vise else next(iter(avant.values()))))
             elif not (m.get("text") or "").strip():
                 avis.add("Réponds avec du texte, s'il te plaît.")
             else:
@@ -191,6 +203,8 @@ def relever(duree: float) -> None:
     for a in avis:
         with contextlib.suppress(Echec, ConnectionError):
             envoyer(a)
+    for o in ordres if autre else ():
+        autre(*o)
 
 
 class Question:
@@ -234,6 +248,130 @@ class Question:
         return None
 
 
+# ---- commander le PC depuis le téléphone (docs/10, J). La barre décide et agit ; ici on vérifie seulement qui parle.
+CODE = LIEN.with_name("telephone.key")
+AGE_MAX, ESSAIS_MAX, REPOS, VOCAL_S, VOCAL_OCTETS = 120, 5, 2 * 3600, 60, 2_000_000
+
+
+def _empreinte(code: str, sel: str) -> str:
+    return hashlib.pbkdf2_hmac("sha256", code.encode(), bytes.fromhex(sel), 200_000).hex()
+
+
+def choisir_code(code: str) -> str:
+    code = code.strip()
+    if not re.fullmatch(r"[0-9]{4,8}", code):
+        raise Echec("Choisis un code de 4 à 8 chiffres.")
+    if len(set(code)) == 1 or code in "0123456789" or code in "9876543210":
+        raise Echec("Ce code est trop facile à deviner. Choisis-en un autre.")
+    sel = secrets.token_hex(16)
+    ranger(CODE, {"sel": sel, "empreinte": _empreinte(code, sel)})
+    return "ok"
+
+
+def telecharger(cle: str, fichier: str) -> bytes:
+    """Le message vocal, en mémoire : le son n'est jamais écrit sur le disque."""
+    chemin = appeler(cle, "getFile", file_id=fichier)["file_path"]
+    if not re.fullmatch(r"[\w/-]{1,80}\.\w{2,4}", chemin):
+        raise Echec("Je n'ai pas pu lire ce message vocal.")
+    try:
+        with urllib.request.urlopen(f"https://api.telegram.org/file/bot{cle}/{chemin}", timeout=30) as h:
+            son = h.read(VOCAL_OCTETS + 1)
+    except OSError:
+        raise ConnectionError("Telegram est injoignable : vérifie ta connexion.") from None
+    if len(son) > VOCAL_OCTETS:
+        raise Echec("Ce message vocal est trop long. Une minute au plus.")
+    return son
+
+
+class Telephone:
+    """Fermé au départ : le code l'ouvre. Il se referme après deux heures sans message, ou au cinquième mauvais code."""
+
+    def __init__(self, donner):
+        self.donner, self.cle, self.code = donner, lire(LIEN)["cle"], lire(CODE)
+        self.ouvert, self.vu, self.rates = False, 0.0, 0
+
+    def recevoir(self, m: dict, question: str | None) -> None:
+        with contextlib.suppress(Echec, ConnectionError):
+            try:
+                if dit := self.traiter(m, question):
+                    envoyer(dit)
+            except Echec as exc:
+                envoyer(str(exc))
+
+    def traiter(self, m: dict, question: str | None) -> str | None:
+        texte = (m.get("text") or "").strip()
+        if self.ouvert and time.time() - self.vu > REPOS:
+            self.ouvert = False
+        if not self.ouvert:
+            if not re.fullmatch(r"[0-9]{4,8}", texte):
+                return "Envoie d'abord ton code, celui que tu as choisi sur ton PC."
+            with contextlib.suppress(Echec, ConnectionError):  # le code ne reste pas dans la conversation
+                appeler(self.cle, "deleteMessage", chat_id=m["chat"]["id"], message_id=m["message_id"])
+            if time.time() - m.get("date", 0) > AGE_MAX:
+                return "Ce code est trop vieux. Envoie-le encore."
+            if not hmac.compare_digest(_empreinte(texte, self.code["sel"]), self.code["empreinte"]):
+                self.rates += 1
+                if self.rates >= ESSAIS_MAX:
+                    self.donner({"e": "bloque"})
+                    return "Trop de mauvais codes. J'arrête d'écouter ce téléphone. Rallume-le sur ton PC."
+                return "Ce n'est pas le bon code."
+            self.ouvert, self.vu, self.rates = True, time.time(), 0
+            self.donner({"e": "ouvert"})
+            return "C'est bon. Dis-moi quoi faire, en message vocal ou par écrit. « Stop » arrête tout."
+        if time.time() - m.get("date", 0) > AGE_MAX:
+            return "Ce message est arrivé trop tard, je ne l'ai pas fait. Si tu le veux encore, renvoie-le."
+        self.vu = time.time()
+        if v := m.get("voice"):
+            if v.get("duration", 0) > VOCAL_S or v.get("file_size", 0) > VOCAL_OCTETS:
+                return "Ce message vocal est trop long. Une minute au plus."
+            self.donner({"e": "vocal", "son": base64.b64encode(telecharger(self.cle, v["file_id"])).decode(), "question": question})
+        elif texte:
+            self.donner({"e": "ordre", "texte": texte[:2000], "question": question})
+        else:
+            return "Je comprends les messages vocaux et le texte."
+        return None
+
+
+def de_la_barre(ligne: str) -> None:
+    """{"dire": texte} part au téléphone, sans secret. {"question", "texte"} : une réponse dite, transcrite sur ce PC."""
+    d = json.loads(ligne)
+    if "dire" in d:
+        from remplacant import masquer
+
+        # Ni clé, ni numéro de carte ou de compte, même si le modèle les a lus à l'écran.
+        envoyer(re.sub(r"\b[A-Z]{2}\d{2}(?: ?[A-Z0-9]{2,4}){3,8}\b|(?<!\d)(?:\d[ -]?){12,19}(?!\d)", "***", masquer(str(d["dire"]))))
+    elif d.get("question"):
+        with boite() as b:
+            b["recus"].append([str(d["question"]), str(d["texte"])[:2000]])
+
+
+def ecouter() -> None:
+    if etat := telephone():
+        raise Echec(etat)
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+
+    def donner(d: dict) -> None:
+        print(json.dumps(d), flush=True)
+
+    def barre() -> None:
+        for ligne in sys.stdin.buffer:
+            with contextlib.suppress(Echec, ConnectionError, ValueError):
+                de_la_barre(ligne.decode("utf-8-sig"))
+        os._exit(0)  # la barre est fermée
+
+    threading.Thread(target=barre, daemon=True).start()
+    tel = Telephone(donner)
+    envoyer("SpeakAct est prêt sur ton PC. Envoie ton code pour commencer.")
+    donner({"e": "pret"})
+    while True:
+        with verrou("lecture"):  # une question du remplaçant lit alors ses réponses dans la boîte
+            relever(20, tel.recevoir)
+
+
+def telephone() -> str:
+    return "relier" if not lire(LIEN) else "code" if not lire(CODE) else ""
+
+
 def prevenir(texte: str) -> None:
     """Envoie dans un programme à part : l'agent n'attend pas, même si la connexion est lente."""
     if not LIEN.exists():
@@ -261,7 +399,14 @@ def main(a: list[str]) -> int:
             LIEN.unlink(missing_ok=True)
             ATTENTE.unlink(missing_ok=True)
             LIEN.with_name("telegram-recu.key").unlink(missing_ok=True)
+            CODE.unlink(missing_ok=True)
             print("ok")
+        elif a == ["code"]:
+            print(choisir_code(sys.stdin.buffer.read().decode("utf-8-sig")))
+        elif a == ["telephone"]:
+            print(telephone())
+        elif a == ["ecouter"]:
+            ecouter()
         elif a == ["etat"]:
             print("@" + lire(LIEN)["bot"] if lire(LIEN) else "")
         else:

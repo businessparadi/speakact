@@ -41,16 +41,17 @@ NOMS = [
     {"powerpoint", "powerpnt", "microsoft powerpoint"},
     {"vs code", "visual studio code", "vscode", "code"},
     {"gestionnaire des taches", "task manager", "taskmgr"},
+    {"concat", "contact", "con cat", "conquat", "contacte", "conkat"},  # le logiciel de montage, comme la voix l'entend
 ]
 POLI = r"(?:(?:s il te plait|stp|please|peux tu|tu peux|est ce que tu peux|can you|could you|ok|alors|maintenant|now|speakact)\s+)*"
-ARTICLE = r"(?:(?:le|la|les|l|mon|ma|mes|un|une|the|my|l application|application|l appli|appli|app|la page|page|la fenetre|fenetre|window)\s+)*"
+ARTICLE = r"(?:(?:le|la|les|l|mon|ma|mes|un|une|the|my|l application|application|l appli|appli|app|le logiciel|logiciel|le programme|programme|software|la page|page|la fenetre|fenetre|window)\s+)*"
 FIN = r"(?:\s+(?:s il te plait|stp|please|maintenant|now|merci|window))*$"
 VERBES = [
     ("agrandir", r"(?:agrandi[st]?|agrandir|maximise[rz]?|maximize)"),
     ("reduire", r"(?:redui[st]?|reduire|minimise[rz]?|minimize)"),
     ("ouvrir", r"(?:ouvre[sz]?|ouvrir|lance[sz]?|lancer|demarre[sz]?|open|launch|start)"),
     ("fermer", r"(?:ferme[sz]?|ferment|fermer|quitte[sz]?|close|quit)"),
-    ("aller", r"(?:passe (?:a|sur)|va (?:sur|a|dans)|reviens (?:a|sur)|bascule (?:sur|vers)|switch to|go to)"),
+    ("aller", r"(?:passe (?:a|sur)|va (?:sur|a|dans)|reviens (?:a|sur)|bascule (?:sur|vers)|switch (?:back )?to|go (?:back )?to)"),
 ]
 SON = [
     (r"(?:coupe|coupe[rz]) le son|mute|mute the sound", 0xAD, 1, "Son coupé ou remis."),
@@ -159,7 +160,7 @@ def page_de_reglages(t: str) -> str | None:
     m = re.fullmatch(
         POLI + r"(?:ouvre[sz]?|ouvrir|va dans|affiche|montre|open|show)(?: moi)? (?:les |the )?(?:parametres?|reglages?|settings)(?: (?:de |du )?windows)?"
         r"(?: (?:a la page|page|a|de la|de l|des|du|de|sur|for|to))?(?: (?:le|la|les|l|the))? (.{2,30}?)" + FIN, t,
-    )  # fmt: skip
+    ) or re.fullmatch(POLI + r"(?:open|show|go to)(?: me)? (?:the |my )?(.{2,30}?) settings" + FIN, t)  # « open sound settings »  # fmt: skip
     return next((p for p, mots in PAGES.items() if m and re.fullmatch(mots, m[1])), None)
 
 
@@ -184,6 +185,9 @@ def comprendre(phrase: str) -> tuple[str, str] | None:
     if page := page_de_reglages(t):
         return "reglages", page
     m = re.fullmatch(POLI + r"(?:mets?|passe) " + ARTICLE + r"(.+?) en (?:plein ecran|grand)" + FIN, t)
+    if m:
+        return "agrandir", m[1]
+    m = re.fullmatch(POLI + r"(?:make|put) " + ARTICLE + r"(.+?) (?:in )?full ?screen" + FIN, t)
     if m:
         return "agrandir", m[1]
     for action, verbe in VERBES:

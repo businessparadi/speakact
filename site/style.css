@@ -1,0 +1,71 @@
+/* Hallmark · theme: DESIGN.md (locked) · genre: atmospheric · signature: a sentence replays its real recording */
+/* SpeakAct. The system is DESIGN.md: water, clear glass, calm. One blue, one ink, Figtree. */
+@font-face { font-family: Figtree; font-weight: 500; src: url(fonts/Figtree-Medium.ttf); font-display: swap }
+@font-face { font-family: Figtree; font-weight: 600; src: url(fonts/Figtree-SemiBold.ttf); font-display: swap }
+@font-face { font-family: Figtree; font-weight: 700; src: url(fonts/Figtree-Bold.ttf); font-display: swap }
+:root { --ink: #0c1830; --soft: #43587a; --paper: #f3f9fc; --sheet: #fbfdfe; --water: #19c8d6; --deep: #0868d8; --wash: #cdeef3; --line: #cfe0ea; --night: #0b1838; --night-soft: #b4cbe2; --on: #f8fcff; --shade: rgb(8 60 130 / .5); --night-line: rgb(180 203 226 / .3);
+  --face: Figtree, "Segoe UI", system-ui, sans-serif; --mono: Consolas, ui-monospace, monospace; --r: 28px; --gap: clamp(72px, 10vw, 136px) }
+* { box-sizing: border-box; margin: 0 }
+html, body { overflow-x: clip }
+html { scroll-behavior: smooth }
+body { background: var(--paper); color: var(--ink); font: 500 18px/1.55 var(--face); -webkit-font-smoothing: antialiased }
+.wrap { width: min(1180px, 100% - 40px); margin-inline: auto }
+h1, h2, h3 { font-weight: 700; line-height: 1.06; letter-spacing: -.025em; overflow-wrap: break-word; min-width: 0; text-wrap: balance }
+h1 { font-size: clamp(52px, 9vw, 116px); line-height: .95 }
+h2 { font-size: clamp(36px, 5vw, 62px) }
+h3 { font-size: 24px; letter-spacing: -.01em; line-height: 1.2 }
+p { max-width: 58ch; text-wrap: pretty } p.big { font-size: 21px; color: var(--soft) }
+a { color: var(--deep) } img, video { display: block; width: 100%; height: auto }
+mark { background: var(--wash); color: inherit; border-radius: .3em; padding: 0 .16em }
+:focus-visible { outline: 3px solid var(--deep); outline-offset: 4px; border-radius: 8px }
+.btn { display: inline-flex; align-items: center; min-height: 54px; padding: 0 28px; border-radius: 27px; background: var(--night); color: var(--on); font-weight: 600; text-decoration: none; transition: transform .2s, background-color .2s; white-space: nowrap }
+.btn:hover { background: var(--deep); transform: translateY(-2px) } .btn:active { transform: none }
+.btn.calm { background: transparent; color: var(--ink); box-shadow: inset 0 0 0 2px var(--line) } .btn.calm:hover { box-shadow: inset 0 0 0 2px var(--deep) }
+.acts { display: flex; flex-wrap: wrap; gap: 12px }
+
+header { display: flex; align-items: center; gap: 28px; padding: 20px 0 }
+header .logo { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 21px; color: var(--ink); text-decoration: none; margin-right: auto } header .logo img { width: 34px }
+header nav { display: flex; gap: 26px } header nav a { color: var(--soft); text-decoration: none; font-size: 16px; padding: 10px 0 } header nav a:hover { color: var(--ink) }
+
+.hero { padding-top: clamp(20px, 4vw, 52px) }
+.hero .head { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr); gap: 24px 56px; align-items: end } .hero .head p { margin-bottom: 22px }
+.stage { position: relative; margin-top: clamp(36px, 5vw, 60px) }
+.stage video, .film video { border-radius: var(--r); box-shadow: 0 30px 80px -30px var(--shade); background: var(--wash) }
+.note { margin-top: 14px; font-size: 15px; color: var(--soft); max-width: 90ch }
+.film { position: relative } .play { position: absolute; right: 12px; bottom: 12px; width: 44px; height: 44px; padding: 0; font-size: 0 !important; border: 0; border-radius: 22px; background: var(--sheet); color: var(--ink); font: 600 15px var(--face); cursor: pointer; transition: transform .2s } .play:hover { transform: scale(1.04) }
+
+section { padding-top: var(--gap) } section > .wrap > h2 + p { margin-top: 18px }
+.steps { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr) minmax(0, 1fr); gap: 20px; margin-top: 44px; list-style: none; padding: 0 }
+.steps li { background: var(--sheet); border-radius: var(--r); padding: 20px 20px 28px; display: flex; flex-direction: column; gap: 12px; box-shadow: 0 1px 0 var(--line) }
+.scene { height: 270px; border-radius: 16px; overflow: clip; position: relative; display: grid; place-items: center; background: var(--wash); margin-bottom: 8px } .scene video { width: 100%; height: 100%; object-fit: cover }
+.steps p { color: var(--soft); font-size: 17px }
+.file { display: grid; justify-items: center; gap: 12px; font-weight: 600; font-size: 16px } .file img { width: 92px } .file b { background: var(--sheet); padding: 6px 14px; border-radius: 16px; font-weight: 600 }
+.hand { position: absolute; left: 54%; top: 52%; width: 30px }
+.chat { width: min(280px, 88%); display: grid; gap: 10px; font-size: 15.5px; line-height: 1.35 } .chat > span { padding: 10px 15px; border-radius: 18px; width: fit-content; max-width: 92%; background: var(--sheet) } .chat .me { justify-self: end; background: var(--deep); color: var(--on) }
+.wave { display: inline-flex; gap: 3px; align-items: center; height: 18px; margin-right: 8px; vertical-align: middle } .wave i { width: 3px; height: 100%; border-radius: 2px; background: currentColor; transform: scaleY(.35) }
+
+.say { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr); gap: 48px; align-items: center; margin-top: 44px } .say ul { list-style: none; padding: 0 }
+.say ul button { width: 100%; text-align: left; background: none; border: 0; border-bottom: 1px solid var(--line); padding: 15px 4px; font: 600 clamp(19px, 2vw, 24px)/1.25 var(--face); color: var(--soft); cursor: pointer; transition: color .2s, transform .2s } .say ul button:hover { color: var(--ink) } .say ul button[aria-pressed=true] { color: var(--deep); transform: translateX(8px) }
+
+.split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); gap: clamp(32px, 6vw, 80px); align-items: center } .split.flip { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr) } .split.flip > :first-child { order: 2 }
+.split p { margin-top: 18px } .split ul { margin-top: 20px; padding-left: 1.1em } .split li { margin-bottom: 8px } .split li::marker { color: var(--deep) }
+.shot { border-radius: var(--r) }
+.night { background: var(--night); color: var(--on); margin-top: var(--gap); padding-block: clamp(72px, 9vw, 120px) } .night p.big { color: var(--night-soft) } .night .note { color: var(--night-soft) }
+.night .rules { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 56px; margin-top: 48px } .rules div { border-top: 1px solid var(--night-line); padding: 24px 0 30px } .rules p { color: var(--night-soft); margin-top: 8px; font-size: 17px }
+.faq details { border-bottom: 1px solid var(--line) } .faq details:first-of-type { margin-top: 36px } .faq summary { cursor: pointer; padding: 22px 0; font: 600 21px/1.3 var(--face) } .faq details p { padding-bottom: 24px; color: var(--soft) }
+.end { text-align: center; padding-bottom: clamp(80px, 10vw, 140px) } .end img { width: 120px; margin: 0 auto 28px } .end .acts { justify-content: center; margin-top: 32px }
+footer { border-top: 1px solid var(--line); padding: 28px 0 44px; font-size: 15.5px; color: var(--soft) } footer .wrap { display: flex; flex-wrap: wrap; gap: 10px 28px } footer p { margin-right: auto; max-width: 70ch }
+
+@media (prefers-reduced-motion: no-preference) {
+  .drop { animation: float 7s ease-in-out infinite } @keyframes float { 50% { transform: translateY(-7px) rotate(5deg) scale(1.03, .98) } }
+  .hand { animation: click 3.2s ease-in-out infinite } @keyframes click { 0% { transform: translate(74px, 64px) } 45%, 52%, 60% { transform: none } 48%, 56% { transform: scale(.82) } 100% { transform: translate(74px, 64px) } }
+  .file img { animation: press 3.2s ease-in-out infinite } @keyframes press { 0%, 46%, 53%, 62%, 100% { transform: none } 49%, 57% { transform: scale(.93) } }
+  .chat > span { animation: say 9s both infinite } .chat > span:nth-child(2) { animation-delay: 1.1s } .chat > span:nth-child(3) { animation-delay: 2.6s } .chat > span:nth-child(4) { animation-delay: 4.2s } @keyframes say { 0% { opacity: 0; transform: translateY(12px) scale(.97) } 5%, 50% { opacity: 1; transform: none } 56%, 100% { opacity: 0 } }
+  .wave i { animation: wave .9s ease-in-out infinite alternate } .wave i:nth-child(2n) { animation-delay: -.5s } .wave i:nth-child(3n) { animation-delay: -.25s } @keyframes wave { to { transform: scaleY(1) } }
+}
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto } .btn, .play, .say ul button { transition: none } }
+@media (max-width: 900px) {
+  header nav { display: none } .hero .head, .steps, .say, .split, .split.flip, .night .rules { grid-template-columns: minmax(0, 1fr) } .split.flip > :first-child { order: 0 } .say { gap: 28px } .say .film { order: -1 } .steps li:nth-child(2) { order: 0 }
+  header .btn { min-height: 44px; padding: 0 20px } :root { --r: 20px }
+}
+.play::before { content: ""; display: block; width: 14px; height: 16px; margin: auto; background: currentColor; clip-path: polygon(0 0, 36% 0, 36% 100%, 64% 100%, 64% 0, 100% 0, 100% 100%, 0 100%) } .play.off::before { clip-path: polygon(10% 0, 100% 50%, 10% 100%) }

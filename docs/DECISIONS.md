@@ -2,6 +2,33 @@
 
 Newest first. Each entry: what was decided, and why.
 
+## 2026-12-31 — The phone can give orders (docs/10 J)
+
+- **Owner's request (2026-12-31):** speak on the phone and have the PC act as if they were in front of it, without a new app, in the
+  safest way. This replaces "Telegram never receives orders" (2026-12-21) and risk A8 of docs/10 changes.
+- **Telegram bot, already linked.** The PC calls out, so nothing listens on the network (rule 7) and the phone needs no app of ours.
+  Telegram can read bot messages: the window says so. Voice messages are turned into text on the PC, in memory (rule 16).
+- **Turned on at the PC only**, by a key or a button, and off with SpeakAct. A dot on the screen shows it.
+- **A code of the user's own**, because someone who holds the phone or the Telegram account would otherwise hold the PC. It is asked
+  at the start and after two hours of silence; five wrong codes stop everything. Only a salted hash is kept, encrypted by Windows, and
+  the message that carried it is deleted. It is our own code, not a password or a one-time code (rule 3).
+- **Fewer rights than the voice.** Ordinary questions can be answered. Sending, paying, deleting and every real order on BloFin still
+  wait for Enter on the PC (rules 2 and 15). Settings, keys and accounts open on the PC only.
+- **Messages older than two minutes are not carried out**, and the user is told, so an order can't fire hours later.
+
+## 2026-12-31 — Shortcuts, and the watcher
+
+- **Owner's request:** Ctrl+Space shows the bar, Ctrl+Alt starts SpeakAct instead of F8, one Ctrl key per feature, all of them changeable.
+- **Digits (Ctrl+1 to Ctrl+4)** because Ctrl+letters are taken almost everywhere (Ctrl+T, Ctrl+R, Ctrl+S). They do replace a browser's
+  "go to tab 1 to 4", which the user can undo by changing or removing the key.
+- **Ctrl+Alt fires on release, with the left Alt only, and only if no other key was pressed.** Alt Gr sends Ctrl+Alt on European
+  keyboards, and other programs use Ctrl+Alt+letter. Keys sent by a program, including our own agent, are ignored.
+- **A watcher runs while SpeakAct is off.** Windows can't start a program from Ctrl+Alt alone. It holds the keys and nothing else: no
+  microphone, screen or network. It starts with Windows only if the user asks (F12 unchanged).
+- **Pressing Ctrl+Alt, or a feature key, opens the microphone.** That press is the per-session opt-in of rule 16.
+- **Speech in the room (rule 15).** On 29 December a sermon started about eight tasks: each sentence reopened the 90-second window for
+  the next. A sentence that is not an order, a question or addressed to us now counts once, and never reopens it.
+
 ## 2026-12-31 — LFM3-Omni with llama.cpp
 
 - **Owner's request:** use the local model they are downloading, `IndrasMirror/LFM3-Omni-2B-XQ-Uncensored`.

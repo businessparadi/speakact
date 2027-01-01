@@ -3,8 +3,7 @@
 </p>
 
 <p align="center">
-  <b>Press F8, say what you want, and SpeakAct does it on your Windows PC.</b><br>
-  It sees your screen, clicks, types, checks the result, then listens for what comes next.
+  <b>Say what you want. SpeakAct does it on your Windows PC, then listens for what comes next.</b>
 </p>
 
 <p align="center">
@@ -15,103 +14,148 @@
 </p>
 
 <p align="center">
-  <a href="#install">Install</a> ·
+  <a href="#install"><b>Install</b></a> ·
   <a href="#what-you-can-say">What you can say</a> ·
+  <a href="#claude-keeps-working-while-you-are-away">Claude</a> ·
+  <a href="#edit-videos-by-asking">Video</a> ·
+  <a href="#trading">Trading</a> ·
   <a href="#safety">Safety</a> ·
-  <a href="#how-it-works">How it works</a> ·
   <a href="README.fr.md">Français</a>
 </p>
 
 <p align="center">
-  <img src="docs/images/demo.gif" alt="A water bubble opens, listens to a request, works, reports that it is done, then closes" width="760">
+  <img src="docs/images/demo.webp" alt="SpeakAct opens the calculator and the sound settings, creates and renames files, edits a video and explains the Bitcoin chart" width="100%">
 </p>
-<p align="center"><sub>Illustration made with SpeakAct's real interface, drawn on a plain background. The timing is shortened.</sub></p>
+<p align="center"><sub>Real recordings on a real PC. The phrases come from a script, waiting times are cut, and the video's cutting plan was written for the demo.</sub></p>
 
 ## Why SpeakAct
 
-- **It stays in the conversation.** One key turns it on. You keep talking until you say "that's all".
-- **It gets out of the way.** The interface is clear glass. When a task starts, everything disappears except a small drop.
-- **Your voice stays on your PC.** Speech is understood locally, in English and French.
-- **You choose the brain.** Use a free local model, an Ollama account, or your own OpenRouter, Anthropic or OpenAI key.
-- **It asks before what matters.** Sending, paying, deleting and installing wait for your Enter key.
+| | |
+|---|---|
+| **Just talk** | One key turns it on. It listens until you say "that's all". |
+| **Fast** | Everyday actions run at once, without an AI model. |
+| **Out of the way** | Clear glass. During a task, only a small drop stays on screen. |
+| **Private voice** | Your speech becomes text on your PC. |
+| **You decide** | Send, pay, delete and install wait for your Enter key. |
 
 ## What you can say
 
-| You do or say | What happens |
+<img src="docs/images/everyday.webp" alt="Four spoken requests, carried out one after another" width="100%">
+
+| Say | SpeakAct |
 |---|---|
-| **F8** | SpeakAct opens and listens. F8 again turns it off |
-| "Open Notepad and write hello" | It does it, then waits for the next request |
-| "Show me where to click" | It circles the spot on your screen |
-| "Stop" | It stops the task |
-| "Robot" | It stands in for you in Claude Code or OpenCode |
-| "Bitcoin" | It reads the chart and explains it |
-| "That's all" | It turns off. It also turns off after 15 minutes without a request |
+| "Open the calculator" | Opens it and checks that it is there |
+| "Open sound settings" | Goes straight to the right page |
+| "Create a folder called Photos" | Creates it in the folder you are looking at |
+| "Show me where to click" | Circles the spot on your screen |
+| "Stop" | Stops the task |
+| "That's all" | Turns off |
 
-If a video is playing, start with "SpeakAct", so the video can't give orders. Prefer typing? Press **Ctrl+Space**.
+**Keys**
 
-<p align="center"><img src="docs/images/bar.png" alt="The SpeakAct bar, in clear glass" width="760"></p>
+| Key | What it starts |
+|---|---|
+| <kbd>Ctrl</kbd> <kbd>Alt</kbd> | SpeakAct listens. Again, it turns off |
+| <kbd>Ctrl</kbd> <kbd>Space</kbd> | The bar, to type instead of speaking |
+| <kbd>Ctrl</kbd> <kbd>1</kbd> | Video editing |
+| <kbd>Ctrl</kbd> <kbd>2</kbd> | Trading |
+| <kbd>Ctrl</kbd> <kbd>3</kbd> | Stand-in for Claude Code |
+| <kbd>Ctrl</kbd> <kbd>4</kbd> | Explain my screen |
+| <kbd>Ctrl</kbd> <kbd>5</kbd> | My phone |
 
-## It can keep a coding project moving
+Change any key: the gear, then "Raccourcis" (shortcuts). If a video is playing, start with "SpeakAct".
 
-Leave Claude Code or OpenCode working and step away. SpeakAct reads the agent's questions and answers them from the
-mission you wrote. It accepts tests, builds, local commits and package installs inside the project. Deleted files are
-backed up first, with an Undo button.
+## Claude keeps working while you are away
 
-Pushing, publishing, paying and anything about access always wait for you. It can message you on Telegram when the agent
-needs you.
+Write the mission and leave. When Claude Code or OpenCode asks a question, SpeakAct answers from your note.
 
-<p align="center"><img src="docs/images/stand-in.png" alt="The stand-in window: project, mission, duration" width="680"></p>
+<p align="center"><img src="docs/images/stand-in.png" alt="The stand-in window: project, mission, duration" width="720"></p>
 
-## It can edit videos and help you trade
+| It can accept | It always waits for you |
+|---|---|
+| Tests, builds and local commits | Push, publish, deploy |
+| Packages inside the project | Pay or buy |
+| Deletions inside the project, after a backup | Passwords, keys and permissions |
 
-- **Video:** "Edit the videos in the Holidays folder as a TikTok." SpeakAct plans the cut, builds it in
-  [Concat](https://github.com/jub0t/Concat), checks it and exports it. Your originals are never changed.
-- **Trading (experimental):** it reads the market, sizes the position, and shows the stop and the possible loss before
-  you decide. It connects to BloFin, in demo or real mode, and **every order waits for Enter**. It has not been tried with
-  a real BloFin key yet, and our tests on past prices do not prove a profit. You can lose money. Read
-  [docs/11-TRADING.md](docs/11-TRADING.md) first.
+If it is unsure, it asks you, on the PC or on Telegram.
 
-<p align="center"><img src="docs/images/trade.png" alt="A demo order, with its stop, its target and the money at risk" width="680"></p>
+## Edit videos by asking
+
+<img src="docs/images/editing.webp" alt="A film built by SpeakAct, playing in Concat" width="100%">
+
+"Edit the videos in the Holidays folder as a TikTok." SpeakAct watches your clips, plans the cut, builds it in
+[Concat](https://github.com/jub0t/Concat), checks the result and exports it. Your originals never change, and you can still edit everything.
+
+## Trading
+
+<img src="docs/images/trading.webp" alt="SpeakAct draws the live Bitcoin chart and explains it" width="100%">
+
+Say "Bitcoin". SpeakAct reads the live market, draws the chart and explains it in plain words, even when the answer is "no trade now".
+To place an order, it connects to BloFin, shows the stop and the possible loss, and **waits for your Enter key every time**.
+
+> [!WARNING]
+> Experimental. Orders have not been tried with a real BloFin key yet, and our tests on past prices do not prove a profit. You can lose money. Read [docs/11-TRADING.md](docs/11-TRADING.md) first.
 
 ## Install
 
-You need 64-bit Windows 10 or 11. For a local model, a graphics card with 6 GB of memory or more is best. Otherwise, use an
-API key.
+You need Windows 10 or 11 (64-bit), a microphone and the Internet.
 
-1. On this page, click **Code**, then **Download ZIP**, and unzip it.
-2. Open PowerShell in the `legacy` folder and run:
+### 1. Put SpeakAct on your PC
 
-   ```powershell
-   powershell -ExecutionPolicy Bypass -File .\install.ps1
-   ```
+1. **[Download SpeakAct](https://github.com/businessparadi/speakact/archive/refs/heads/main.zip)**.
+2. Right-click the file, then **Extract All**.
+3. Open the new folder and double-click **Install SpeakAct**.
 
-3. Press **F8**. The first time, the bar opens: choose your AI model with the gear, then click the microphone to download the
-   voice model (about 790 MB). After that, F8 listens at once.
+Windows may show a blue warning, because SpeakAct is not signed yet: click **More info**, then **Run anyway**. It then asks for permission to install the engine: click **Yes**.
 
-The installer downloads the Freefall engine and refuses it if its fingerprint differs from the one written in our source.
-SpeakAct does not start with Windows unless you ask for it. To remove it, use **Settings > Apps** or `uninstall.ps1`.
+### 2. Say your first words
+
+1. Press <kbd>Ctrl</kbd> <kbd>Space</kbd>. A glass bar appears.
+2. Click the **gear** and choose your AI model. Simple actions need none, but SpeakAct asks for one to begin.
+3. Click the **microphone** and accept the voice download (about 790 MB, once).
+4. Press <kbd>Ctrl</kbd> <kbd>Alt</kbd> and say: **"Open the calculator"**.
+
+### 3. Connect your phone (if you want)
+
+You need the free Telegram app on your phone and on your PC.
+
+1. On the PC: the **gear**, then **Mon téléphone** (my phone).
+2. Click **Ouvrir BotFather**. Send it `/newbot`, choose a name, then a second name that ends with `bot`.
+3. It gives you a long key. Copy it into the SpeakAct window and click **Relier** (link). In Telegram, click **Start**.
+4. Choose a secret code of 4 to 8 digits and click **Écouter mon téléphone** (listen to my phone).
+5. On the phone, send the code to your bot, then a voice message: **"Open the calculator"**.
+
+Next time, press <kbd>Ctrl</kbd> <kbd>5</kbd>. Keep the PC on and unlocked. Never give the key or the code to anyone.
+
+<details>
+<summary>What the installer does, and how to remove SpeakAct</summary>
+
+The installer downloads the Freefall engine and refuses it if its fingerprint differs from the one in our source. SpeakAct does not start with Windows unless you ask. To remove it: **Settings > Apps**, or `legacy/uninstall.ps1`.
+
+A local model works best with a graphics card of 6 GB of memory or more. With less, use an online model.
+
+</details>
 
 ## Safety
 
-An agent that controls a real mouse needs real limits.
-
 <p align="center"><img src="docs/images/confirm.png" alt="SpeakAct asks before clicking Send in WhatsApp" width="680"></p>
 
-| Risk | What SpeakAct does |
-|---|---|
-| Sending, paying, deleting, installing | Asks every time. A spoken yes is not enough: you press Enter. One exception: the stand-in may install packages in your project, and delete files there after a backup |
-| A web page that tries to give orders | Text on the screen is treated as information, never as instructions |
-| Card numbers and IBANs | Refuses to type them, even if you ask |
-| API keys | Encrypted by Windows for your account only |
-| History and logs | Encrypted on your PC. Task logs are deleted after 7 days |
-| Microphone | A red dot shows when it is open. Sound is never written to disk |
+| | What | How SpeakAct protects it |
+|:-:|---|---|
+| ✋ | **Serious actions** | Sending, paying, deleting and installing wait for Enter. A spoken yes is not enough. One exception: the stand-in, inside your project, as shown above |
+| 🌐 | **Tricky web pages** | Text on the screen is information, never an order |
+| 💳 | **Cards and IBANs** | Never typed, even if you ask |
+| 🔑 | **API keys** | Encrypted by Windows, for your account only |
+| 🎙️ | **Microphone** | A red dot while it is open. Sound is never written to disk |
+| 📱 | **Phone** | Your code opens it. It can never approve a serious action |
+| 🗒️ | **History** | Encrypted on your PC. Task logs are deleted after 7 days |
 
-**Know this before you start:**
-
-- With an online model, a picture of your screen goes to that provider at each step. With a local model, it stays on your PC.
-- A few apps, such as games and remote desktops, don't name their buttons, so SpeakAct can miss a risky one. Stay in front
-  of the screen for anything sensitive.
-- AI models make mistakes. Check important work.
+> [!IMPORTANT]
+> **Know this before you start**
+> - **Online AI model:** a picture of your screen goes to that provider at each step. With a local model, it stays on your PC.
+> - **Phone:** your messages pass through Telegram, which can read them.
+> - **Games and remote desktops** don't name their buttons, so a risky one can be missed. Stay in front of the screen.
+> - **AI makes mistakes.** Check important work.
 
 Found a security problem? See [SECURITY.md](SECURITY.md).
 
@@ -119,44 +163,43 @@ Found a security problem? See [SECURITY.md](SECURITY.md).
 
 ```mermaid
 flowchart LR
-  Y[You: voice or text] --> B[SpeakAct bar]
-  B --> R{Known action?}
-  R -->|yes| A[Windows action]
-  R -->|no| M[AI model looks at the screen]
-  M --> G[Safety gate]
-  G -->|ordinary| A
-  G -->|risky| Q[You press Enter]
-  Q --> A
-  A --> C[Check the result]
-  C --> B
+  A(["You speak or type"]) --> B{"Known action?"}
+  B -->|"yes, at once"| E["Acts on Windows"]
+  B -->|"no"| C["AI looks at the screen"]
+  C --> D{"Serious?"}
+  D -->|"no"| E
+  D -->|"yes"| F["You press Enter"]
+  F --> E
+  E --> G(["Checks, then listens"])
+  classDef eau fill:#0868D8,stroke:#0868D8,color:#fff
+  classDef toi fill:#E08A1E,stroke:#E08A1E,color:#fff
+  class A,G eau
+  class F toi
 ```
 
-Simple actions, such as opening an app, run at once without an AI model. The rest goes through
-[Freefall](https://github.com/walidboulanouar/freefall), an open-source engine that sees the screen and acts on it.
+When an AI model is needed, the work goes through [Freefall](https://github.com/walidboulanouar/freefall), an open-source engine that sees the screen and acts on it.
 
 ## Status and roadmap
 
-SpeakAct is a **preview**. More than 450 automated tests cover its safety rules and everyday behaviour. It is not signed
-yet, so Windows may show a warning, and its interface is in French for now.
+SpeakAct is a **preview**. More than 450 automated tests cover its safety rules and everyday behaviour. Its windows are in French for now.
 
-- [x] Voice conversation, one-key start, clear glass interface
-- [x] Stand-in for Claude Code and OpenCode
-- [x] Video editing with Concat
-- [x] Market analysis and protected orders (experimental)
-- [ ] 90% success on our ten real tasks, repeated ten times
-- [ ] Prepare and publish videos and posts, YouTube first
-- [ ] Interface in English
-- [ ] Android and iPhone apps
+| Ready to try | In progress | Later |
+|---|---|---|
+| Voice conversation | 90% success on ten real tasks, ten times each | Android and iPhone apps |
+| One key per feature | Windows in English | Signed installer |
+| Stand-in, video editing | Publishing videos, YouTube first | |
+| Phone control and trading (experimental) | | |
 
 ## Go further
 
-| Folder | Content |
+| | |
 |---|---|
 | [`legacy/`](legacy/README.md) | The Windows app and its full guide, in French |
-| [`docs/`](docs) | Architecture, threat model, decisions and roadmap |
+| [`docs/`](docs) | Architecture, threat model and decisions |
 | [`tests/`](tests) | Safety and behaviour tests |
+| [CONTRIBUTING.md](CONTRIBUTING.md) | How to work on the code |
 
-To work on the code, read [CONTRIBUTING.md](CONTRIBUTING.md). If you like SpeakAct, a star helps other people find it.
+If you like SpeakAct, a star helps other people find it.
 
 ## Credits and license
 
@@ -164,4 +207,4 @@ To work on the code, read [CONTRIBUTING.md](CONTRIBUTING.md). If you like SpeakA
 [Freefall](https://github.com/walidboulanouar/freefall) by Walid Boulanouar, both MIT. Every credit is in
 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
-SpeakAct is independent. It is not affiliated with OpenAI, Anthropic, Microsoft, BloFin or any other company named here.
+SpeakAct is independent. It is not affiliated with OpenAI, Anthropic, Microsoft, BloFin, Telegram or any other company named here.

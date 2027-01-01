@@ -1,127 +1,205 @@
 <p align="center">
-  <img src="docs/images/banner.svg" alt="SpeakAct. Vous parlez. Il agit." width="100%">
+  <img src="docs/images/banner.svg" alt="SpeakAct. Tu parles. Il agit." width="100%">
 </p>
 
 <p align="center">
-  <b>Appuie sur F8, dis ce que tu veux, et SpeakAct le fait sur ton PC Windows.</b><br>
-  Il voit ton écran, clique, écrit, vérifie le résultat, puis écoute la suite.
+  <b>Dis ce que tu veux. SpeakAct le fait sur ton PC Windows, puis écoute la suite.</b>
 </p>
 
 <p align="center">
-  <a href="#installer">Installer</a> ·
+  <img alt="Windows 10 et 11" src="https://img.shields.io/badge/Windows-10%20%7C%2011-0868D8">
+  <img alt="Licence MIT" src="https://img.shields.io/badge/licence-MIT-19C8D6">
+  <img alt="État : aperçu" src="https://img.shields.io/badge/état-aperçu-E08A1E">
+  <img alt="Voix en français et en anglais" src="https://img.shields.io/badge/voix-français%20%7C%20anglais-114F86">
+</p>
+
+<p align="center">
+  <a href="#installer"><b>Installer</b></a> ·
   <a href="#ce-que-tu-peux-dire">Ce que tu peux dire</a> ·
+  <a href="#claude-continue-pendant-ton-absence">Claude</a> ·
+  <a href="#monter-une-vidéo-en-le-demandant">Vidéo</a> ·
+  <a href="#trading">Trading</a> ·
   <a href="#sécurité">Sécurité</a> ·
-  <a href="#état-et-suite">État et suite</a> ·
   <a href="README.md">English</a>
 </p>
 
 <p align="center">
-  <img src="docs/images/demo.gif" alt="Une bulle d'eau s'ouvre, écoute une demande, travaille, dit que c'est fait, puis se referme" width="760">
+  <img src="docs/images/demo.webp" alt="SpeakAct ouvre la calculatrice et les réglages du son, crée et renomme des fichiers, monte une vidéo et explique le graphique du Bitcoin" width="100%">
 </p>
-<p align="center"><sub>Illustration faite avec la vraie interface de SpeakAct, dessinée sur un fond simple. La durée est raccourcie.</sub></p>
+<p align="center"><sub>De vrais enregistrements sur un vrai PC. Les phrases viennent d'un script, les attentes sont coupées, et le plan de coupe de la vidéo a été écrit pour la démo.</sub></p>
 
 ## Pourquoi SpeakAct
 
-- **Il reste dans la conversation.** Une touche l'allume. Tu parles jusqu'à dire « c'est bon ».
-- **Il s'efface.** L'interface est en verre transparent. Quand une tâche commence, tout disparaît, sauf une petite goutte.
-- **Ta voix reste sur ton PC.** Elle est comprise sur place, en français et en anglais.
-- **Tu choisis le cerveau.** Un modèle local gratuit, un compte Ollama, ou ta clé OpenRouter, Anthropic ou OpenAI.
-- **Il demande avant ce qui compte.** Envoyer, payer, supprimer et installer attendent ta touche Entrée.
+| | |
+|---|---|
+| **Parle, c'est tout** | Une touche l'allume. Il écoute jusqu'à « c'est bon ». |
+| **Rapide** | Les gestes courants se font tout de suite, sans IA. |
+| **Discret** | Du verre transparent. Pendant une tâche, il ne reste qu'une petite goutte. |
+| **Voix privée** | Ta parole devient du texte sur ton PC. |
+| **Tu décides** | Envoyer, payer, supprimer et installer attendent ta touche Entrée. |
 
 ## Ce que tu peux dire
 
-| Tu fais ou tu dis | Ce qui se passe |
+<img src="docs/images/everyday.webp" alt="Quatre demandes parlées, exécutées l'une après l'autre" width="100%">
+
+| Dis | SpeakAct |
 |---|---|
-| **F8** | SpeakAct s'ouvre et écoute. F8 encore l'éteint |
-| « Ouvre le bloc-notes et écris bonjour » | Il le fait, puis attend la suite |
-| « Montre-moi où cliquer » | Il entoure l'endroit sur ton écran |
-| « Stop » | Il arrête la tâche |
-| « Robot » | Il te remplace dans Claude Code ou OpenCode |
-| « Bitcoin » | Il lit le graphique et l'explique |
-| « C'est bon » | Il s'éteint. Il s'éteint aussi après 15 minutes sans demande |
+| « Ouvre la calculatrice » | L'ouvre et vérifie qu'elle est là |
+| « Ouvre les réglages du son » | Va directement à la bonne page |
+| « Crée un dossier Photos » | Le crée dans le dossier affiché |
+| « Montre-moi où cliquer » | Entoure l'endroit sur ton écran |
+| « Stop » | Arrête la tâche |
+| « C'est bon » | S'éteint |
 
-Si une vidéo joue, commence par « SpeakAct », pour qu'elle ne puisse pas donner d'ordres. Pour écrire : **Ctrl+Espace**.
+**Touches**
 
-<p align="center"><img src="docs/images/bar.png" alt="La barre de SpeakAct, en verre transparent" width="760"></p>
+| Touche | Ce qu'elle lance |
+|---|---|
+| <kbd>Ctrl</kbd> <kbd>Alt</kbd> | SpeakAct écoute. Encore une fois, il s'éteint |
+| <kbd>Ctrl</kbd> <kbd>Espace</kbd> | La barre, pour écrire au lieu de parler |
+| <kbd>Ctrl</kbd> <kbd>1</kbd> | Montage vidéo |
+| <kbd>Ctrl</kbd> <kbd>2</kbd> | Trading |
+| <kbd>Ctrl</kbd> <kbd>3</kbd> | Me remplacer dans Claude Code |
+| <kbd>Ctrl</kbd> <kbd>4</kbd> | Explique mon écran |
+| <kbd>Ctrl</kbd> <kbd>5</kbd> | Mon téléphone |
 
-## Il fait avancer tes projets de code
+Pour changer une touche : le rouage, puis « Raccourcis ». Si une vidéo joue, commence par « SpeakAct ».
 
-Laisse Claude Code ou OpenCode travailler et éloigne-toi. SpeakAct lit les questions de l'agent et répond selon la mission
-que tu as écrite. Il accepte les tests, la compilation, les commits locaux et les installations dans le projet. Les fichiers
-supprimés sont copiés avant, avec un bouton pour annuler.
+## Claude continue pendant ton absence
 
-Pousser, publier, payer et tout ce qui touche aux accès t'attendent toujours. Il peut t'écrire sur Telegram quand l'agent a
-besoin de toi.
+Écris la mission et pars. Quand Claude Code ou OpenCode pose une question, SpeakAct répond d'après ta note.
 
-<p align="center"><img src="docs/images/stand-in.png" alt="La fenêtre du remplaçant : projet, mission, durée" width="680"></p>
+<p align="center"><img src="docs/images/stand-in.png" alt="La fenêtre du remplaçant : projet, mission, durée" width="720"></p>
 
-## Il monte tes vidéos et t'aide à trader
+| Il peut accepter | Il t'attend toujours |
+|---|---|
+| Tests, compilations et commits locaux | Envoyer, publier, déployer |
+| Paquets dans le projet | Payer ou acheter |
+| Suppressions dans le projet, après une sauvegarde | Mots de passe, clés et autorisations |
 
-- **Vidéo :** « Monte les vidéos du dossier Vacances en vidéo TikTok. » SpeakAct prépare le montage, le fabrique dans
-  [Concat](https://github.com/jub0t/Concat), le relit et l'exporte. Tes fichiers ne changent jamais.
-- **Trading (expérimental) :** il lit le marché, calcule la taille de la position, et montre le stop et la perte possible
-  avant ta décision. Il se relie à BloFin, en argent fictif ou réel, et **chaque ordre attend Entrée**. Il n'a pas encore été
-  essayé avec une vraie clé BloFin, et nos essais sur les prix passés ne prouvent pas un gain. Tu peux perdre de l'argent.
-  Lis d'abord [docs/11-TRADING.md](docs/11-TRADING.md).
+S'il a un doute, il te demande, sur le PC ou sur Telegram.
 
-<p align="center"><img src="docs/images/trade.png" alt="Un ordre fictif, avec son stop, son objectif et l'argent en jeu" width="680"></p>
+## Monter une vidéo en le demandant
+
+<img src="docs/images/editing.webp" alt="Un film construit par SpeakAct, lu dans Concat" width="100%">
+
+« Monte les vidéos du dossier Vacances pour TikTok. » SpeakAct regarde tes rushes, prépare les coupes, monte dans
+[Concat](https://github.com/jub0t/Concat), vérifie le résultat et l'exporte. Tes fichiers d'origine ne changent jamais, et tu peux encore tout modifier.
+
+## Trading
+
+<img src="docs/images/trading.webp" alt="SpeakAct trace le graphique du Bitcoin en direct et l'explique" width="100%">
+
+Dis « Bitcoin ». SpeakAct lit le marché en direct, trace le graphique et l'explique simplement, même quand la réponse est « pas de trade maintenant ».
+Pour passer un ordre, il se relie à BloFin, montre le stop et la perte possible, et **attend ta touche Entrée à chaque fois**.
+
+> [!WARNING]
+> Expérimental. Les ordres n'ont pas encore été essayés avec une vraie clé BloFin, et nos tests sur les prix passés ne prouvent aucun gain. Tu peux perdre de l'argent. Lis d'abord [docs/11-TRADING.md](docs/11-TRADING.md).
 
 ## Installer
 
-Il te faut Windows 10 ou 11 en 64 bits. Pour un modèle local, une carte graphique de 6 Go ou plus est conseillée. Sinon,
-prends une clé API.
+Il te faut Windows 10 ou 11 (64 bits), un micro et Internet.
 
-1. Sur cette page, clique sur **Code**, puis **Download ZIP**, et décompresse le fichier.
-2. Ouvre PowerShell dans le dossier `legacy` et lance :
+### 1. Mets SpeakAct sur ton PC
 
-   ```powershell
-   powershell -ExecutionPolicy Bypass -File .\install.ps1
-   ```
+1. **[Télécharge SpeakAct](https://github.com/businessparadi/speakact/archive/refs/heads/main.zip)**.
+2. Clic droit sur le fichier, puis **Extraire tout**.
+3. Ouvre le nouveau dossier et double-clique sur **Install SpeakAct**.
 
-3. Appuie sur **F8**. La première fois, la barre s'ouvre : choisis ton modèle avec le rouage, puis clique sur le micro pour
-   télécharger la voix (environ 790 Mo). Ensuite, F8 écoute tout de suite.
+Windows peut montrer un avertissement bleu, car SpeakAct n'est pas encore signé : clique sur **Informations complémentaires**, puis **Exécuter quand même**. Il demande ensuite l'accord pour installer le moteur : clique sur **Oui**.
 
-L'installation télécharge le moteur Freefall et le refuse si son empreinte n'est pas celle écrite dans notre code. SpeakAct
-ne démarre pas avec Windows, sauf si tu le demandes. Pour l'enlever : **Paramètres > Applications** ou `uninstall.ps1`.
+### 2. Dis tes premiers mots
 
-Le guide complet est dans [`legacy/README.md`](legacy/README.md).
+1. Appuie sur <kbd>Ctrl</kbd> <kbd>Espace</kbd>. Une barre de verre apparaît.
+2. Clique sur le **rouage** et choisis ton modèle d'IA. Les gestes simples n'en ont pas besoin, mais SpeakAct en demande un pour commencer.
+3. Clique sur le **micro** et accepte le téléchargement de la voix (environ 790 Mo, une seule fois).
+4. Appuie sur <kbd>Ctrl</kbd> <kbd>Alt</kbd> et dis : **« Ouvre la calculatrice »**.
+
+### 3. Relie ton téléphone (si tu veux)
+
+Il te faut l'application gratuite Telegram sur ton téléphone et sur ton PC.
+
+1. Sur le PC : le **rouage**, puis **Mon téléphone**.
+2. Clique sur **Ouvrir BotFather**. Envoie-lui `/newbot`, choisis un nom, puis un deuxième nom qui finit par `bot`.
+3. Il te donne une longue clé. Copie-la dans la fenêtre de SpeakAct et clique sur **Relier**. Dans Telegram, clique sur **Démarrer**.
+4. Choisis un code secret de 4 à 8 chiffres et clique sur **Écouter mon téléphone**.
+5. Sur le téléphone, envoie le code à ton bot, puis un message vocal : **« Ouvre la calculatrice »**.
+
+La prochaine fois, appuie sur <kbd>Ctrl</kbd> <kbd>5</kbd>. Laisse le PC allumé et déverrouillé. Ne donne jamais la clé ni le code à quelqu'un.
+
+<details>
+<summary>Ce que fait l'installateur, et comment enlever SpeakAct</summary>
+
+L'installateur télécharge le moteur Freefall et le refuse si son empreinte n'est pas celle écrite dans notre code. SpeakAct ne démarre pas avec Windows, sauf si tu le demandes. Pour l'enlever : **Paramètres > Applications**, ou `legacy/uninstall.ps1`.
+
+Un modèle local demande de préférence une carte graphique de 6 Go de mémoire ou plus. En dessous, utilise un modèle en ligne.
+
+</details>
 
 ## Sécurité
 
 <p align="center"><img src="docs/images/confirm.png" alt="SpeakAct demande avant de cliquer sur Envoyer dans WhatsApp" width="680"></p>
 
-| Risque | Ce que fait SpeakAct |
-|---|---|
-| Envoyer, payer, supprimer, installer | Il demande à chaque fois. Un « oui » dit à voix haute ne suffit pas : tu appuies sur Entrée. Une exception : le remplaçant peut installer des paquets dans ton projet, et y supprimer des fichiers après une copie |
-| Une page web qui essaie de donner des ordres | Le texte de l'écran est une information, jamais un ordre |
-| Cartes bancaires et IBAN | Il refuse de les taper, même si tu le demandes |
-| Clés API | Chiffrées par Windows, pour ton compte seulement |
-| Historique et journaux | Chiffrés sur ton PC. Les journaux sont effacés après 7 jours |
-| Micro | Un point rouge le montre quand il est ouvert. Le son n'est jamais enregistré |
+| | Quoi | Comment SpeakAct le protège |
+|:-:|---|---|
+| ✋ | **Actions graves** | Envoyer, payer, supprimer et installer attendent Entrée. Un oui parlé ne suffit pas. Une exception : le remplaçant, dans ton projet, comme indiqué plus haut |
+| 🌐 | **Pages web piégées** | Le texte à l'écran est une information, jamais un ordre |
+| 💳 | **Cartes et IBAN** | Jamais tapés, même si tu le demandes |
+| 🔑 | **Clés d'API** | Chiffrées par Windows, pour ton compte seulement |
+| 🎙️ | **Micro** | Un point rouge quand il est ouvert. Le son n'est jamais enregistré |
+| 📱 | **Téléphone** | Ton code l'ouvre. Il ne peut jamais accepter une action grave |
+| 🗒️ | **Historique** | Chiffré sur ton PC. Les journaux sont effacés après 7 jours |
 
-**À savoir avant de commencer :**
-
-- Avec un modèle en ligne, une image de ton écran part chez ce fournisseur à chaque étape. Avec un modèle local, elle reste
-  sur ton PC.
-- Quelques applications, comme les jeux et les bureaux à distance, ne disent pas le nom de leurs boutons : SpeakAct peut
-  rater un bouton risqué. Reste devant l'écran pour tout ce qui est sensible.
-- Les modèles se trompent. Relis ce qui est important.
+> [!IMPORTANT]
+> **À savoir avant de commencer**
+> - **Modèle d'IA en ligne :** une image de ton écran part chez ce fournisseur à chaque étape. Avec un modèle local, elle reste sur ton PC.
+> - **Téléphone :** tes messages passent par Telegram, qui peut les lire.
+> - **Jeux et bureaux à distance** ne nomment pas leurs boutons : un bouton grave peut être manqué. Reste devant l'écran.
+> - **L'IA se trompe parfois.** Vérifie ce qui est important.
 
 Tu as trouvé un problème de sécurité ? Lis [SECURITY.md](SECURITY.md).
 
+## Comment ça marche
+
+```mermaid
+flowchart LR
+  A(["Tu parles ou écris"]) --> B{"Geste connu ?"}
+  B -->|"oui, tout de suite"| E["Agit sur Windows"]
+  B -->|"non"| C["L'IA regarde l'écran"]
+  C --> D{"Grave ?"}
+  D -->|"non"| E
+  D -->|"oui"| F["Tu appuies sur Entrée"]
+  F --> E
+  E --> G(["Vérifie, puis écoute"])
+  classDef eau fill:#0868D8,stroke:#0868D8,color:#fff
+  classDef toi fill:#E08A1E,stroke:#E08A1E,color:#fff
+  class A,G eau
+  class F toi
+```
+
+Quand il faut une IA, le travail passe par [Freefall](https://github.com/walidboulanouar/freefall), un moteur open source qui voit l'écran et agit dessus.
+
 ## État et suite
 
-SpeakAct est une **version d'essai**. Plus de 450 tests automatiques vérifient ses règles de sécurité et son
-fonctionnement. Il n'est pas encore signé : Windows peut afficher un avertissement.
+SpeakAct est un **aperçu**. Plus de 450 tests automatiques vérifient ses règles de sécurité et son fonctionnement.
 
-- [x] Conversation à la voix, une seule touche, interface en verre
-- [x] Remplaçant pour Claude Code et OpenCode
-- [x] Montage vidéo avec Concat
-- [x] Analyse des marchés et ordres protégés (expérimental)
-- [ ] 90 % de réussite sur nos dix vraies tâches, répétées dix fois
-- [ ] Préparer et publier des vidéos et des posts, YouTube d'abord
-- [ ] Interface en anglais
-- [ ] Applications Android et iPhone
+| Prêt à essayer | En cours | Plus tard |
+|---|---|---|
+| Conversation à la voix | 90 % de réussite sur dix vraies tâches, dix fois chacune | Applications Android et iPhone |
+| Une touche par fonction | Fenêtres en anglais | Installateur signé |
+| Remplaçant, montage vidéo | Publication de vidéos, YouTube d'abord | |
+| Téléphone et trading (expérimental) | | |
+
+## Aller plus loin
+
+| | |
+|---|---|
+| [`legacy/`](legacy/README.md) | L'application Windows et son guide complet |
+| [`docs/`](docs) | Architecture, menaces étudiées et décisions |
+| [`tests/`](tests) | Tests de sécurité et de fonctionnement |
+| [CONTRIBUTING.md](CONTRIBUTING.md) | Comment travailler sur le code |
+
+Si SpeakAct te plaît, une étoile aide les autres à le trouver.
 
 ## Crédits et licence
 
@@ -129,4 +207,4 @@ fonctionnement. Il n'est pas encore signé : Windows peut afficher un avertissem
 [Freefall](https://github.com/walidboulanouar/freefall) de Walid Boulanouar, tous deux MIT. Tous les crédits sont dans
 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
-SpeakAct est indépendant. Il n'est affilié ni à OpenAI, ni à Anthropic, ni à Microsoft, ni à BloFin, ni à une autre entreprise citée ici.
+SpeakAct est indépendant. Il n'est affilié ni à OpenAI, ni à Anthropic, ni à Microsoft, ni à BloFin, ni à Telegram, ni à une autre entreprise citée ici.

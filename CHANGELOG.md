@@ -1,6 +1,20 @@
 # Changelog
 
 ## Unreleased
+- Product page in English and French (`site/`, written by `tools/site.py`), and a new README with real recordings.
+- `Install SpeakAct.cmd`: install with a double-click.
+- Legacy: the trading chart opens, and open trades are followed again. The bar was looking for both in the wrong folder.
+- Legacy: "Open sound settings", "Make the calculator full screen" and "Go back to the calculator" run without AI.
+- Legacy: control the PC from the phone, with a voice message or a text in Telegram, no app to install. Turned on at the PC (Ctrl+5),
+  opened by the user's own code. Voice messages are understood on the PC. Serious actions still wait for Enter on the PC.
+- Legacy: new shortcuts, and each one can be changed (gear, "Raccourcis"). Ctrl+Alt turns SpeakAct on and off by voice, Ctrl+Space
+  shows the bar, Ctrl+1 video editing, Ctrl+2 trading, Ctrl+3 stand-in, Ctrl+4 explains the screen. F8 is gone. While SpeakAct is
+  off, a small watcher waits for these keys: no microphone, no screen, no network. It can be turned off.
+- Legacy: feature modes. After Ctrl+1, 2 or 3 a few words are enough ("Vacances", "Bitcoin", a project name).
+- Legacy: speech in the room no longer starts tasks. A sentence without an order, a question or "SpeakAct" counts once, short, and
+  only within 25 seconds of a real exchange.
+- Legacy: more gestures without AI: click a named link, tab or button, scroll, copy, type exact text, rename a file, create a folder.
+  Buttons that send, pay, delete or confirm still go through the safety gate.
 - Legacy: LFM3-Omni 2B, a free local model that sees the screen, through llama.cpp (trial, not measured on real tasks yet).
   SpeakAct checks the SHA-256 of its files and opens the server on this PC only.
 - Tests: the shared test Python is no longer reinstalled when a copy of the repository has other line endings.

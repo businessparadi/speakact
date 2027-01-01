@@ -124,7 +124,6 @@ function Invoke-TacheLegacy {
     [void]$bandeau.Handle
     $minuteries = (New-Object Windows.Forms.Timer), (New-Object Windows.Forms.Timer)
     Set-ChampPrive $barre 'band' $bandeau
-    Set-ChampPrive $barre 'hk' (New-Object HotkeyWin)
     Set-ChampPrive $barre 'lblConv' (New-Object Windows.Forms.Label)
     Set-ChampPrive $barre 'cacheTimer' $minuteries[0]
     Set-ChampPrive $barre 'tokTimer' $minuteries[1]

@@ -6,7 +6,7 @@
 
 <p align="center">
   <b>Vous parlez. Il agit. Une IA qui voit ton écran, clique et tape à ta place, sur Windows. Gratuite et open source.</b><br>
-  Tu appuies sur <b>F8</b> et tu dis ce que tu veux (ou <b>Ctrl+Espace</b> pour écrire), et l'agent le fait sur ton PC avec la vraie souris et le vrai clavier.<br>
+  Tu appuies sur <b>Ctrl+Alt</b> et tu dis ce que tu veux (ou <b>Ctrl+Espace</b> pour écrire), et l'agent le fait sur ton PC avec la vraie souris et le vrai clavier.<br>
   Avec un <b>modèle local 100 % gratuit</b>, hébergé automatiquement sur ta machine, ou avec ta clé API.
 </p>
 
@@ -125,7 +125,10 @@ Le modèle local reste la solution à 0 €.
 
 - **Trading** : dis « trading » pour relier BloFin (argent fictif ou vrai argent), puis « Bitcoin », « trade », « surveille » ou « bilan ». Chaque ordre attend la touche Entrée. Détails et résultats sur le passé : `docs/11-TRADING.md`.
 - **Me remplacer dans Claude Code** : l'icône robot de la barre, ou dis « remplace-moi ». Choisis le projet (les derniers ouverts dans Claude Code sont en boutons), garde la mission type ou écris la tienne, active. Si Claude attendait ta réponse, il continue tout seul dans une nouvelle fenêtre ; s'il travaille déjà, SpeakAct répond à ses prochaines questions. Il décide avec ton abonnement Claude. Il accepte d'installer des paquets dans le projet et de supprimer des fichiers après une copie (gardée 7 jours, bouton « Annuler la suppression »). Il accepte aussi les tests, la compilation, la lecture de git et les commits locaux. Pousser, publier, payer, les accès et les autres commandes t'attendent. OpenCode 2 marche de la même façon ; clique sur « Arrêter » à ton retour pour lui rendre ses réglages. « Me prévenir sur Telegram… » t'écrit quand l'agent t'attend ou a fini. Quand il te pose une question que ta mission ne couvre pas, réponds sur Telegram ou sur le PC : la première réponse compte. Pousser, payer ou supprimer se décide toujours sur le PC.
-- **F8** allume SpeakAct, qui t'écoute aussitôt. **F8** encore l'éteint : rien ne tourne et le micro est fermé.
+- **Ctrl+Alt** (l'Alt de gauche) allume SpeakAct, qui t'écoute aussitôt. Encore une fois l'éteint : le micro est fermé, et seul un petit programme attend la touche.
+- **Ctrl+1** montage vidéo, **Ctrl+2** trading, **Ctrl+3** me remplacer, **Ctrl+4** explique mon écran. Après 1, 2 ou 3, quelques mots suffisent. La même touche encore, ou « mode normal », revient à la normale.
+- **Depuis ton téléphone** : rouage, « Mon téléphone », relie Telegram et choisis un code. Ensuite **Ctrl+5** et ton PC écoute : envoie le code, puis un message vocal ou du texte. « Stop » arrête tout. Envoyer, payer ou supprimer attend la touche Entrée du PC. Le PC doit rester allumé et déverrouillé.
+- **Changer les touches** : le rouage, puis « Raccourcis », ou dis « raccourcis ».
 - **Parle normalement** : il reste dans la conversation. « Stop » arrête la tâche, « c'est bon » ou « ferme » l'éteint. Sans demande pendant 15 minutes, il s'éteint seul ; s'il te remplace ou suit un trade, il coupe seulement le micro.
 - **Ctrl+Espace** pour écrire ta tâche, puis **Entrée**. Lâche la souris : il travaille.
 - **Ctrl+Espace** pendant une tâche, ou **Échap deux fois** = tout s'arrête.
@@ -232,7 +235,7 @@ powershell -ExecutionPolicy Bypass -File legacy\skycraft.ps1  # lance la barre (
 
 ## English
 
-**SpeakAct** is a free, open-source alternative to OpenAI Skydive for Windows, built on SkyCraft 1.1: press **F8** and say a task, or **Ctrl+Space** to type it (English or French, understood on your PC), and an AI agent sees your screen and clicks and types for you. It runs the open-source [Freefall](https://github.com/walidboulanouar/freefall) engine in live mode behind a launcher bar.
+**SpeakAct** is a free, open-source alternative to OpenAI Skydive for Windows, built on SkyCraft 1.1: press **Ctrl+Alt** and say a task, or **Ctrl+Space** to type it (English or French, understood on your PC), and an AI agent sees your screen and clicks and types for you. It runs the open-source [Freefall](https://github.com/walidboulanouar/freefall) engine in live mode behind a launcher bar.
 
 It has a **100 % free local model** option: SpeakAct checks your GPU and memory, tells you which models fit (Gemma 4, Qwen3-VL, Qwen 3.5, GPT-OSS) and installs them in one click, so screenshots never leave your PC. It also supports an Ollama account (cloud models), API keys (OpenRouter, Anthropic, OpenAI), a **?** help panel that lists installed models with a Delete button, and a graphical installer. ChatGPT and Claude subscriptions are not supported: the engine refuses Codex sign-in on Windows, and Anthropic does not allow third-party apps to use Claude plans.
 

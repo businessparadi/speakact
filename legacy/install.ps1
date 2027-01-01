@@ -64,6 +64,13 @@ function Install-SkyCraft {
         Remove-Item -LiteralPath $Verrou -Force -ErrorAction SilentlyContinue
         return $arrete
     }
+    # Le veilleur (SpeakAct eteint, il attend seulement la touche) s'arrete a ce signe.
+    function Stop-Veilleur {
+        $fin = $null; $m = $null
+        if (-not [Threading.EventWaitHandle]::TryOpenExisting('Local\SpeakActVeilleurFin', [ref]$fin)) { return }
+        $fin.Set() | Out-Null; $fin.Dispose()
+        for ($i = 0; $i -lt 50 -and [Threading.Mutex]::TryOpenExisting('Local\SpeakActVeilleur', [ref]$m); $i++) { $m.Dispose(); Start-Sleep -Milliseconds 100 }
+    }
     # Une barre toujours ouverte (ancienne version sans verrou) garde son mutex : on s'arrete en disant quoi faire.
     function Assert-AucuneBarre {
         $m = $null
@@ -94,13 +101,11 @@ function Install-SkyCraft {
         foreach ($lnk in $liens) {
             $s = $sh.CreateShortcut($lnk)
             $s.TargetPath = $ps; $s.Arguments = $barreArgs
-            # SpeakAct.exe, prepare par skycraft.ps1 -Preparer, s'allume en une seconde. Avec Windows : sans ouvrir le micro.
+            # SpeakAct.exe, prepare par skycraft.ps1 -Preparer, s'allume en une seconde. Avec Windows : seul le veilleur, qui attend la touche.
             $exe = Join-Path $Dir 'SpeakAct.exe'
-            if (Test-Path -LiteralPath $exe) { $s.TargetPath = $exe; $s.Arguments = "`"$Barre`"" + $(if ($lnk -eq $demarrage) { ' --discret' }) }
+            if (Test-Path -LiteralPath $exe) { $s.TargetPath = $exe; $s.Arguments = "`"$Barre`"" + $(if ($lnk -eq $demarrage) { ' --veille' }) }
             $s.WorkingDirectory = $Dir; $s.WindowStyle = 7
-            $s.IconLocation = (Join-Path $Dir 'skycraft.ico'); $s.Description = 'SpeakAct (F8)'
-            # Allumer et eteindre avec une touche : Windows la garde lui-meme, rien ne tourne quand SpeakAct est eteint.
-            if ($lnk -like "$Programs*") { $s.Hotkey = 'F8' }
+            $s.IconLocation = (Join-Path $Dir 'skycraft.ico'); $s.Description = 'SpeakAct (Ctrl+Alt)'
             $s.Save()
         }
     }
@@ -132,7 +137,7 @@ function Install-SkyCraft {
 
     # 2. La barre SpeakAct (on arrete d'abord toute ancienne barre, sinon Ctrl+Espace serait deja pris)
     Step "Installation de SpeakAct dans $Dir"
-    Stop-BarreSkyCraft (Join-Path $Dir 'barre.pid') | Out-Null
+    Stop-BarreSkyCraft (Join-Path $Dir 'barre.pid') | Out-Null; Stop-Veilleur
     Assert-AucuneBarre
     $sh = New-Object -ComObject WScript.Shell
     foreach ($old in @((Join-Path $Startup 'Freefall Ctrl+Espace.lnk'), (Join-Path $Programs 'Freefall Ctrl+Espace.lnk'))) {
@@ -144,7 +149,7 @@ function Install-SkyCraft {
     New-Item -ItemType Directory -Force (Join-Path $Dir 'runs') | Out-Null
     Get-RepoFile 'skycraft.ps1' $Barre
     Get-RepoFile 'lanceur.py' (Join-Path $Dir 'lanceur.py')
-    foreach ($f in 'cible.py', 'reflexes.py', 'remplacant.py', 'approbations.py', 'ordinaires.py', 'messages.py', 'marche.py', 'bourse.py', 'graphique.html', 'lightweight-charts.js', 'remplacant-opencode.js', 'concat.py', 'studio.py', 'voixoff.py', 'montage.py', 'realisateur.py', 'montage-guide.md', 'mission.txt', 'ecoute.py', 'install-voix.ps1', 'requirements-voix.txt') { Get-RepoFile $f (Join-Path $Dir $f) }
+    foreach ($f in 'cible.py', 'reflexes.py', 'directs.py', 'remplacant.py', 'approbations.py', 'ordinaires.py', 'messages.py', 'marche.py', 'bourse.py', 'graphique.html', 'lightweight-charts.js', 'remplacant-opencode.js', 'concat.py', 'studio.py', 'voixoff.py', 'montage.py', 'realisateur.py', 'montage-guide.md', 'mission.txt', 'ecoute.py', 'install-voix.ps1', 'requirements-voix.txt') { Get-RepoFile $f (Join-Path $Dir $f) }
     Get-RepoFile 'assets/skycraft-64.png' (Join-Path $Dir 'skycraft-64.png')
     Get-RepoFile 'assets/skycraft.ico' (Join-Path $Dir 'skycraft.ico')
     Get-RepoFile 'uninstall.ps1' (Join-Path $Dir 'uninstall.ps1')
@@ -179,7 +184,9 @@ function Install-SkyCraft {
 
     Write-Host ''
     Write-Host 'SpeakAct est pret.' -ForegroundColor Green
-    Write-Host '  Ctrl+Espace   = ouvrir la barre (n importe ou)'
+    Write-Host '  Ctrl+Alt      = allumer SpeakAct et parler ; encore une fois : l eteindre'
+    Write-Host '  Ctrl+Espace   = ouvrir la barre pour ecrire'
+    Write-Host '  Ctrl+1 montage, Ctrl+2 trading, Ctrl+3 me remplacer, Ctrl+4 explique mon ecran, Ctrl+5 mon telephone (tout se change : rouage, Raccourcis)'
     Write-Host '  Rouage        = modele local 100 % gratuit (sur ta machine), cle API (OpenRouter, Anthropic, OpenAI) ou compte Ollama'
     Write-Host '  ?             = mode d emploi + modeles installes (bouton Supprimer)'
     Write-Host '  Entree        = lancer ; avant un envoi, un paiement ou une suppression, il demande toujours'

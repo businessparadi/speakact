@@ -159,7 +159,7 @@ Describe 'Continuer un projet à la voix' {
 Describe 'Allumer et éteindre' {
     It 'un second lancement donne le signe à la barre ouverte, qui s''arrête' {
         [SkyCraftBarre]::Bascule | Should -BeExactly 'Local\SpeakActBascule'
-        $source | Should -Match 'TryOpenExisting\(SkyCraftBarre\.Bascule'
+        $source | Should -Match 'Signaler\(SkyCraftBarre\.Bascule'
         $source | Should -Match 'void Eteindre\(\) \{[^}]*Arreter\(\); FinSession\(\);[^}]*Application\.Exit\(\)'
     }
     It '« <P> » : <Libre>, et <Son> si une vidéo joue' -ForEach @(
@@ -194,7 +194,7 @@ Describe 'Allumer et éteindre' {
             } finally { $band.Dispose(); [Reglages]::Dir = $garde }
         }
     }
-    It 'F8 sans avoir jamais ouvert la barre : la voix ne touche pas à son verre, qui n''existe pas encore' { $source | Should -Match 'band\.Micro = true; MajConv\(\); if \(saisie\.Verre\.Image != null\) Encrer\(\);' }
+    It 'allumé à la voix sans avoir jamais ouvert la barre : la voix ne touche pas à son verre, qui n''existe pas encore' { $source | Should -Match 'band\.Micro = true; MajConv\(\); if \(saisie\.Verre\.Image != null\) Encrer\(\);' }
     It 'l''animation : la bulle grandit, attend, puis descend ; à l''arrêt elle disparaît' {
         $debut = [Eclat]::Image($true, 0, -1); $pose = [Eclat]::Image($true, 1.5, -1); $fin = [Eclat]::Image($true, 2, 0.38)
         $debut[0] | Should -BeLessThan 0.2; $pose[0] | Should -Be 1; $pose[1] | Should -Be 0; $fin[1] | Should -Be 1; $fin[0] | Should -BeLessThan 0.3
@@ -371,6 +371,8 @@ Describe 'Gestes réflexes' {
         @{ Nom = 'ne ferme que la bonne fenêtre' }, @{ Nom = 'deux fenêtres : demande laquelle' }, @{ Nom = 'un mot du titre suffit' }
         @{ Nom = 'enregistrer d''abord : laisse l''application demander' }, @{ Nom = 'application inconnue : au modèle' }, @{ Nom = 'nom mal entendu' }, @{ Nom = 'application nommée dans la phrase' }
         @{ Nom = 'rend le clavier à la fenêtre de devant' }, @{ Nom = 'ouvert sans clavier : pas fait' }, @{ Nom = 'pages web et recherches' }
+        @{ Nom = 'gestes directs compris' }, @{ Nom = 'clique le seul bouton de ce nom' }, @{ Nom = 'boutons graves : au garde-fou' }, @{ Nom = 'écran qui a changé : ne clique pas' }
+        @{ Nom = 'ne tape ni carte ni mot de passe' }, @{ Nom = 'renomme et crée sans rien écraser' }, @{ Nom = 'plusieurs gestes de suite' }
     ) {
         if (-not $script:reflexes) { $script:reflexes = @(& (& (Join-Path $PSScriptRoot '..\get-freefall-python.ps1')) -I -B -X utf8 (Join-Path $PSScriptRoot '..\gestes.py') | ForEach-Object { ConvertFrom-Json $_ }) }
         $l = @($script:reflexes | Where-Object nom -eq $Nom); $l.Count | Should -Be 1
@@ -386,7 +388,7 @@ Describe 'Installation de la voix' {
         [IO.File]::ReadAllText((Join-Path $dossierLegacy 'install-voix.ps1')) | Should -Match '--require-hashes'
     }
     It 'les deux installeurs livrent les fichiers' {
-        foreach ($f in 'install.ps1', 'installer/SkyCraftSetup.cs', 'installer/build.ps1') { foreach ($n in 'cible.py', 'reflexes.py', 'remplacant.py', 'approbations.py', 'ordinaires.py', 'messages.py', 'remplacant-opencode.js', 'concat.py', 'studio.py', 'voixoff.py', 'montage.py', 'realisateur.py', 'montage-guide.md', 'mission.txt', 'ecoute.py', 'install-voix.ps1', 'requirements-voix.txt') { [IO.File]::ReadAllText((Join-Path $dossierLegacy $f)) | Should -Match ([regex]::Escape($n)) } }
+        foreach ($f in 'install.ps1', 'installer/SkyCraftSetup.cs', 'installer/build.ps1') { foreach ($n in 'cible.py', 'reflexes.py', 'directs.py', 'remplacant.py', 'approbations.py', 'ordinaires.py', 'messages.py', 'remplacant-opencode.js', 'concat.py', 'studio.py', 'voixoff.py', 'montage.py', 'realisateur.py', 'montage-guide.md', 'mission.txt', 'ecoute.py', 'install-voix.ps1', 'requirements-voix.txt') { [IO.File]::ReadAllText((Join-Path $dossierLegacy $f)) | Should -Match ([regex]::Escape($n)) } }
     }
 }
 

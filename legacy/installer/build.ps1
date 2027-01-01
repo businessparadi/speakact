@@ -4,7 +4,7 @@ $racine = Split-Path -Parent $PSScriptRoot
 $csc = Join-Path $env:WINDIR 'Microsoft.NET\Framework64\v4.0.30319\csc.exe'
 New-Item -ItemType Directory -Force (Join-Path $racine 'dist') | Out-Null
 $res = @(
-  'skycraft.ps1', 'lanceur.py', 'cible.py', 'reflexes.py', 'remplacant.py', 'approbations.py', 'ordinaires.py', 'messages.py', 'marche.py', 'bourse.py', 'graphique.html', 'lightweight-charts.js', 'remplacant-opencode.js', 'concat.py', 'studio.py', 'voixoff.py', 'montage.py', 'realisateur.py', 'montage-guide.md', 'mission.txt', 'ecoute.py', 'install-voix.ps1', 'requirements-voix.txt', 'uninstall.ps1', 'consignes.txt', 'config.toml', 'LICENSE',
+  'skycraft.ps1', 'lanceur.py', 'cible.py', 'reflexes.py', 'directs.py', 'remplacant.py', 'approbations.py', 'ordinaires.py', 'messages.py', 'marche.py', 'bourse.py', 'graphique.html', 'lightweight-charts.js', 'remplacant-opencode.js', 'concat.py', 'studio.py', 'voixoff.py', 'montage.py', 'realisateur.py', 'montage-guide.md', 'mission.txt', 'ecoute.py', 'install-voix.ps1', 'requirements-voix.txt', 'uninstall.ps1', 'consignes.txt', 'config.toml', 'LICENSE',
   'assets\skycraft-64.png', 'assets\skycraft-256.png', 'assets\skycraft.ico',
   'assets\fonts\Figtree-Regular.ttf', 'assets\fonts\Figtree-Medium.ttf', 'assets\fonts\Figtree-SemiBold.ttf', 'assets\fonts\Figtree-Bold.ttf', 'assets\fonts\OFL.txt'
 ) | ForEach-Object { '/resource:"' + (Join-Path $racine $_) + '",' + (Split-Path -Leaf $_) }
