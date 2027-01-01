@@ -34,6 +34,7 @@ class ErreurMontage(ValueError):
 
 
 def outil(nom: str) -> str:
+    os.environ["NoDefaultCurrentDirectoryInExePath"] = "1"  # jamais un ffmpeg.exe posé dans le dossier courant
     if p := shutil.which(nom):
         return p
     raise ErreurMontage(f"{nom} n'est pas installé (paquet FFmpeg).")

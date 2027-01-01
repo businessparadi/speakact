@@ -15,7 +15,7 @@ from pathlib import Path
 from approbations import Refus, chemin_windows, dedans
 
 NU = r"[\w@%+=:,./^~%s-]+"  # un mot sans guillemets : rien que le terminal interprète
-SECRET = re.compile(r"(?:^|/)(?:\.git|\.ssh|\.env(?!\.(?:example|sample|template)$)[^/]*|[^/]*\.(?:pem|key|pfx|p12))(?:/|$)", re.IGNORECASE)
+SECRET = re.compile(r"(?:^|/)(?:\.git|\.ssh|\.env(?!\.(?:example|sample|template)$)[^/]*|\.netrc|\.pypirc|\.git-credentials|credentials\.json|id_(?:rsa|dsa|ecdsa|ed25519)|[^/]*\.(?:pem|key|pfx|p12))(?:/|$)", re.IGNORECASE)
 # Ce qui sort du PC, ou touche des données : un script qui en contient n'est plus un simple test.
 SORTIE = re.compile(
     r"\b(?:push|publish|deploy\w*|vercel|netlify|firebase|wrangler|surge|gh-pages|heroku|flyctl|railway|supabase|twine|kubectl|terraform|"
@@ -37,9 +37,12 @@ SOUS_COMMANDES = {
     "deno": {"test", "check", "lint", "fmt"},
 }
 GIT_LIRE = {"status", "diff", "log", "show", "blame", "rev-parse", "ls-files", "describe", "shortlog", "merge-base", "cat-file"}
-GIT_REFUS = re.compile(r"--(?:output|ext-diff|textconv|no-index|exec|upload-pack|open-files|filters)|-O")
+GIT_REFUS = re.compile(r"--(?:o(?!neline|thers)|ext|textc|no-ind|exe|upl|filt)|-O")  # git accepte un nom d'option coupé
 LIRE = {"ls", "dir", "pwd", "cat", "type", "head", "tail", "wc", "grep", "rg", "tree", "file", "stat", "which", "echo", "sort", "uniq",
         "get-childitem", "gci", "get-content", "gc", "select-string", "sls", "test-path", "get-location", "select-object", "resolve-path", "measure-object"}  # fmt: skip
+
+# sort et uniq savent aussi écrire un fichier ou lancer un programme : seulement les options qui trient.
+TRIER = re.compile(r"-[bdfghiMnRrVuzs]+|-k[\w.,]*|-t.?|-(?:Unique|Descending|Property)", re.IGNORECASE | re.ASCII)
 
 # « echo "exit=$?" » en fin de ligne : l'agent affiche si la commande a réussi. C'est un nombre, il ne peut rien lancer.
 CODE_BASH = re.compile(r"""(?:;|&&|\n)\s*echo[ ]+(?:"[\w =:.-]*\$\?[\w =:.-]*"|\$\?)\s*\Z""", re.ASCII)
@@ -98,7 +101,7 @@ def decouper(commande: str, windows: bool) -> list[tuple[bool, list[str]]]:
 def chemins_surs(args: list[str], ici: str, projet: str) -> None:
     """Aucun argument ne désigne un endroit hors du projet, ni un fichier de secrets."""
     for a in args:
-        for v in {a, a.split("=", 1)[-1], a.rsplit(":", 1)[-1] if not re.match(r"[A-Za-z]:", a) else a}:
+        for v in {a, a.split("=", 1)[-1], a.rsplit(":", 1)[-1] if not re.match(r"[A-Za-z]:", a) else a, re.sub(r"^-[A-Za-z]", "", a)}:
             p = v.replace("\\", "/")
             if SECRET.search(p):
                 raise Refus("fichier de secrets")
@@ -199,7 +202,7 @@ def une(m: list[str], ici: str, projet: str) -> str | None:
     if nom == "git" and "/" not in outil:
         return git(args, ici, projet)
     chemins_surs(args, ici, projet)
-    if any(re.fullmatch(r"--watch(?:=.*)?|--watchAll|--ui|--script-shell.*|--prefix.*|--global|-g", a) for a in args):
+    if any(re.fullmatch(r"--watch(?:=.*)?|--watchAll|--ui|--script-shell.*|--prefix.*|--basetemp.*|--global|-g", a) for a in args):
         return None
     if nom not in LIRE and any(re.search(r'[&|<>"%\n]', a) or re.match(r"--?(?:tool)?exec\b", a) for a in args):
         raise Refus("commande trop complexe pour être vérifiée")  # les programmes .cmd de Windows relisent leurs arguments
@@ -259,6 +262,10 @@ def une(m: list[str], ici: str, projet: str) -> str | None:
         return "test"
     if nom in LIRE and "/" not in outil:
         if any(re.match(r"--(?:pre|output|hostname-bin|compress-program)\b|-o$", a) for a in args):
+            return None
+        if nom == "sort" and any(a.startswith("-") and not TRIER.fullmatch(a) for a in args) or nom == "uniq" and sum(not a.startswith("-") for a in args) > 1:
+            return None
+        if nom == "file" and any(re.match(r"-\w*C|--compile", a) for a in args):
             return None
         return "lire"
     if args in (["--version"], ["-v"], ["-V"], ["version"]) and "/" not in outil:

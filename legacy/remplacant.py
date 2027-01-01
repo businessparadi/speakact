@@ -55,7 +55,6 @@ RESERVE = re.compile(
     r"permission\w*|autorisation\w*|sudo|administrateur|admin|pare feu|firewall|defender|"
     r"envo(?:i|ie|ies|yer|yez)|send|e ?mail|mail|telegram|whatsapp)\b"
 )
-PROTEGES = re.compile(r"(?:^|/)(?:\.git|\.claude|\.ssh|\.github|\.env[^/]*|[^/]*\.(?:pem|key|pfx|p12))(?:/|$)", re.IGNORECASE)
 CLES = re.compile(r"\b(?:sk-[\w-]{12,}|gh[pousr]_\w{20,}|AIza[\w-]{20,}|AKIA\w{12,}|xox\w-[\w-]{10,}|eyJ[\w-]{20,}\.[\w-]+\.[\w-]+|\d{6,12}:[\w-]{30,50})|(?<!\d)\d(?:[ -]?\d){12,18}(?!\d)")
 AFFECTATION = re.compile(r"(?i)\b(\w*(?:key|token|secret|password|passwd|pwd)\w*\s*[:=]\s*)(['\"]?)[^\s'\"]{6,}")
 
@@ -188,6 +187,7 @@ def lire_objet(texte: str) -> dict:
 def abonnement() -> str | None:
     """Claude Code lui-même : il utilise l'abonnement de l'utilisateur, et rien ne part chez un fournisseur de plus."""
     ici = Path.home() / ".local" / "bin" / "claude.exe"
+    os.environ["NoDefaultCurrentDirectoryInExePath"] = "1"  # jamais un claude.exe posé dans le projet
     trouve = str(ici) if ici.is_file() else shutil.which("claude")
     return trouve if trouve and trouve.lower().endswith(".exe") else None
 
@@ -477,7 +477,7 @@ def attendre_claude(e: dict) -> tuple[dict | None, str | None]:
 
 def modifiable(mission: dict, ici: str, chemin: str) -> bool:
     vrai, base = dossier_de(os.path.join(ici, chemin)), dossier_de(mission["projet"])
-    return vrai.startswith(base + os.sep) and not PROTEGES.search(vrai[len(base) :].replace(os.sep, "/"))
+    return vrai.startswith(base + os.sep) and not approbations.reserve(vrai[len(base) + 1 :])
 
 
 def autoriser(mission: dict, e: dict) -> dict | None:

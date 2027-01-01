@@ -456,3 +456,14 @@ Newest first. Each entry: what was decided, and why.
 - **"Continue project X" activates the stand-in for 2 hours** with that project's last brief, or the default one. It is an
   explicit order, so it needs no click. File changes stay reserved unless the user had already allowed them there.
 - **One key (Ctrl+Alt+S) switches SpeakAct on and off.** It is a Windows shortcut key: nothing of ours runs while it is off.
+
+## 2027-01-01 — Security review before any publication
+
+- **Read by hand:** the stand-in, its accepted commands, the phone link, the launcher's safety gate, trading orders, direct
+  gestures, downloads. Every version of every file in both repositories was searched for keys: only a fake test key.
+- **Known flaws in dependencies (OSV):** none in our voice packages. The engine pins `zbus` and `zvariant`, used by its Linux
+  client only, and `pillow` 13.0.0 (GHSA-rr9w-vmjp-9cg9, in `ImageMath`, which neither the engine nor SpeakAct calls). They go
+  away with the next engine version; we never edit the engine.
+- **Accepted limit:** a test or build command runs the project's own code, which the agent may have written. Running the
+  stand-in on a project means trusting that project.
+- **Not covered:** no outside audit, and the release is not signed yet (`docs/05`).

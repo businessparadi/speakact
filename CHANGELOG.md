@@ -1,6 +1,11 @@
 # Changelog
 
 ## Unreleased
+- Security review of 2027-01-01. Stand-in: `sort -o`, `uniq a b` and similar could write a file, even outside the project, as
+  if they only read; they now wait for the user. With "change files" on, the agent can no longer touch what controls it or runs
+  by itself (`.opencode`, `.mcp.json`, `CLAUDE.local.md`, `.vscode`, `.husky`, `.npmrc`, names ending with a dot). Windows
+  programs are started by full path, so a fake one left in a folder is never run.
+- Product page: the language switch works when the page is opened from a folder.
 - SpeakAct speaks English by default: windows, voice, phone messages, installer, guide. French is one click away in the settings.
 - Legacy: stand-in, trading, phone, settings, shortcuts and help windows redrawn with cards, icons and the water blue.
 - Legacy: the trading chart fills the screen, says "Wait", "Buy is possible" or "Sell is possible", and lists the next steps. No AI needed.

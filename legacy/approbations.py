@@ -26,12 +26,23 @@ PLAFOND = 2 * 1024**3  # par mission
 GARDE = 7 * 86400
 TEMPS_MAX = 55  # secondes de copie : le hook doit répondre avant 90 s
 PROTEGES = re.compile(r"(?:^|/)(?:\.git|\.claude|\.ssh|\.github|\.env[^/]*|CLAUDE(?:\.local)?\.md|[^/]*\.(?:pem|key|pfx|p12))(?:/|$)", re.IGNORECASE)
+# Ce qui commande l'agent, l'éditeur ou git, ou porte un accès : le changer desserrerait ses propres limites.
+COMMANDES = re.compile(
+    r"(?:^|/)(?:\.git|\.claude|\.ssh|\.github|\.env[^/]*|\.opencode|opencode\.jsonc?|\.mcp\.json|CLAUDE\.local\.md|\.husky|\.vscode|"
+    r"\.npmrc|\.pypirc|\.netrc|\.git-credentials|credentials\.json|id_(?:rsa|dsa|ecdsa|ed25519)|[^/]*\.(?:pem|key|pfx|p12))(?:/|$)", re.IGNORECASE,
+)  # fmt: skip
 PAQUET = r"(?:@[a-z0-9][\w.-]*/)?[A-Za-z0-9][\w.-]*"
 CONNUS = {
     "npm": "react react-dom next vue svelte express axios lodash typescript eslint prettier vite webpack jest vitest tailwindcss zod dotenv chalk commander moment dayjs uuid cors mongoose prisma electron puppeteer playwright three rxjs redux socket.io nodemon postcss autoprefixer".split(),
     "pypi": "requests numpy pandas flask django fastapi pydantic scipy matplotlib pillow sqlalchemy pytest httpx uvicorn beautifulsoup4 selenium tensorflow torch transformers openai anthropic cryptography boto3 celery redis jinja2 click rich opencv-python scikit-learn".split(),
     "crates": "serde serde_json tokio rand clap anyhow thiserror reqwest regex log tracing hyper axum chrono syn quote libc futures itertools rayon".split(),
 }
+
+
+def reserve(relatif: str) -> bool:
+    """Vrai si ce chemin du projet reste à l'utilisateur. Windows ignore un point ou une espace à la fin d'un nom, et « : » ouvre un flux caché."""
+    noms = "/".join(n.rstrip(". ") for n in relatif.replace("\\", "/").split("/"))
+    return ":" in noms or bool(COMMANDES.search(noms))
 
 
 class Refus(Exception):
@@ -224,7 +235,8 @@ def lire_suppression(commande: str, ici: str, projet: str, windows: bool) -> tup
             vrai = dedans(brut, projet)
             if not vrai or os.path.normcase(vrai) != os.path.normcase(brut):
                 raise Refus("cible hors du projet, ou lien vers ailleurs")
-            if PROTEGES.search(os.path.relpath(vrai, os.path.realpath(projet)).replace(os.sep, "/")):
+            relatif = os.path.relpath(vrai, os.path.realpath(projet)).replace(os.sep, "/")
+            if PROTEGES.search(relatif) or reserve(relatif):
                 raise Refus("fichier protégé (git, réglages, secrets)")
             if not os.path.lexists(vrai):
                 raise Refus("une cible n'existe pas : impossible d'en faire une copie")

@@ -318,7 +318,7 @@ def commandes_ordinaires():
               "cargo test", "cargo clippy --all", "go test ./...", "dotnet build", "make test", "git status", "git diff HEAD~1 -- src", "git log --oneline -5", "git branch --show-current", f'cd "{p.d}" && npm test',
               "git add src && git commit -m 'feat(x): y; z'", "npm test && git add -A && git commit -am \"fix: l'écran (2)\"", COMMIT, "git commit -F - <<'EOF'\nchore: essai (local) & `x`\n\nCo-Authored-By: C <a@b.c>\nEOF",
               "git add src && git commit -q -F - <<'E' && git log --oneline -1 | cat\nfix: l'été\nE\ngit status --short", 'git commit -qam "fix: x" -m "suite" 2>/dev/null; git log --oneline -1', "npm test 2>&1 | grep -v ok", "git -C src status",
-              f'cd "{p.d}" && npm test; echo "exit=$?"', "npm test; echo $?"):  # fmt: skip
+              f'cd "{p.d}" && npm test; echo "exit=$?"', "npm test; echo $?", "sort -rn -k2,2 -t, a | uniq -c", "git ls-files --others"):  # fmt: skip
         assert p.permission("Bash", command=c) is not None, c
     for c in ("npm test", "git status; npm run build", 'git commit -m "feat(x): y & z"', "git diff src\\a.js", "npm test 2>&1 | Select-Object -Last 20",
               f'Set-Location "{p.d}"; npm test; "exit=$LASTEXITCODE"', "npm test; Write-Output ('exit=' + $LASTEXITCODE)"):
@@ -338,7 +338,9 @@ def commandes_refusees():
               "npm run deploy", "npm run test:deploy", "npm run check", "npm run verify", "npm run absent", "npm run envoi", "npm start", "npm run dev", "npm test --prefix ../dehors", "npm publish", "npm version 1.0.0",
               "npx vitest", "npx cowsay", "npx tsc --outDir ../dehors", 'npx tsc "x&git push"', "node x.js", "python x.py", "python -c 'x'", "python -m http.server", "make build", "make", "make deploy",
               "cargo publish", "cargo run", "go run x.go", "go test -exec 'git push' ./...", "cd ../dehors && git status", "cd .. && npm test", "C:/x/npm test", "../dehors/pytest", "A=b npm test", "bash x.sh",
-              "powershell -Command npm test", "bash -c 'npm test'", "sudo npm test", "env npm test", "vercel", "curl x", "npm test $(x)", "npm test {a,b}", "eval x", "cat .env", "cat ~/.ssh/id_rsa"):  # fmt: skip
+              "powershell -Command npm test", "bash -c 'npm test'", "sudo npm test", "env npm test", "vercel", "curl x", "npm test $(x)", "npm test {a,b}", "eval x", "cat .env", "cat ~/.ssh/id_rsa",
+              "sort a -o../../x", "sort -oa a", "sort -no a a", "sort --outp=b a", "sort --compress-prog=./x a", "uniq a b", "file -C -m a", "git log --outp=x", "git diff --ou=x", "grep -f../../x a", "pytest --basetemp=src",
+              "cat .git-credentials", "cat id_rsa", "cat credentials.json"):  # fmt: skip
         assert p.permission("Bash", command=c) is None, c
         assert p.permission("PowerShell", command=c) is None, c
     for c in ('git push; echo "exit=$?"', 'npm test; echo "$(git push) $?"', 'npm test; echo "`git push` $?"', 'npm test; echo "$?" > x', 'npm test; echo "$?"; git push', 'npm test "a; echo "$?"',
@@ -350,6 +352,34 @@ def commandes_refusees():
     assert p.permission("Bash", command="git add -A") is None and p.permission("Bash", command="git commit -am x") is None
     Path(p.d, ".gitignore").write_text(".env\n")
     assert p.permission("Bash", command="git add -A") is not None
+
+
+def garde_fous_intouchables():
+    """Même avec « modifier » coché, l'agent ne change ni ses réglages, ni ce qui se lance tout seul, et ne les supprime pas."""
+    p = Projet(modifier=True)
+    for f in (".opencode/plugins/speakact-remplacant.js", "opencode.json", ".mcp.json", "CLAUDE.local.md", ".vscode/tasks.json", ".husky/pre-commit", ".npmrc", ".claude./settings.json", ".claude /settings.json",
+              ".git::$INDEX_ALLOCATION/config", "k.pem::$DATA", "src/../.opencode/x.js"):  # fmt: skip
+        assert p.permission("Write", file_path=f) is None, f
+        assert "ok" not in r.opencode({"type": "fichier", "cwd": p.d, "fichiers": ["b.py", f]}), f
+    r.AGENT = "Claude"
+    assert p.permission("Write", file_path="src/ok.js") is not None
+    Path(p.d, ".mcp.json").write_text("{}")
+    assert p.permission("Bash", command="rm .mcp.json") is None and p.permission("Bash", command="rm CLAUDE.local.md") is None
+
+
+def faux_claude():
+    """Un claude.exe posé dans le projet n'est jamais pris pour le vrai."""
+    with tempfile.TemporaryDirectory() as d:
+        Path(d, "claude.exe").write_bytes(b"MZ")
+        ici, chemin, maison = os.getcwd(), os.environ["PATH"], Path.home
+        try:
+            os.chdir(d)
+            os.environ["PATH"] = ""
+            Path.home = lambda: Path(d, "maison")
+            assert r.abonnement() is None
+        finally:
+            os.chdir(ici)
+            os.environ["PATH"], Path.home = chemin, maison
 
 
 def opencode_limites():
@@ -803,6 +833,7 @@ DEMANDER = r.demander
 ESSAIS = {
     "reprend la conversation qui attendait": reprise,
     "tests, compilation, git et commit local": commandes_ordinaires, "pousser, publier, sortir du projet : attend": commandes_refusees, "OpenCode : mêmes limites, même après la fin": opencode_limites,
+    "garde-fous : l'agent ne les change pas": garde_fous_intouchables, "faux claude.exe dans le projet : ignoré": faux_claude,
     "citation : chaque phrase vient de la mission": citations,
     "téléphone : numéro, nom ou phrase": tel_choix, "téléphone : un inconnu ne fait rien": tel_inconnu, "téléphone : oui à un git push ne passe pas": tel_reserve,
     "téléphone : prévient même sans réseau pour décider": tel_decision_en_panne, "écritures en même temps": ecritures_en_meme_temps, "téléphone : réveille Claude": tel_fin_de_tour, "téléphone : réglé sur le PC": tel_repondu_sur_pc, "téléphone : deux projets": tel_deux_projets, "téléphone : OpenCode": tel_opencode,

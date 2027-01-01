@@ -1006,7 +1006,7 @@ public static class Machine {
         try { DisqueGo = new DriveInfo(Path.GetPathRoot(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile))).AvailableFreeSpace / 1073741824.0; } catch { }
         // NVIDIA : nvidia-smi donne la vraie memoire video.
         try {
-            ProcessStartInfo p = new ProcessStartInfo("nvidia-smi", "--query-gpu=name,memory.total --format=csv,noheader,nounits");
+            ProcessStartInfo p = new ProcessStartInfo(Path.Combine(Environment.SystemDirectory, "nvidia-smi.exe"), "--query-gpu=name,memory.total --format=csv,noheader,nounits");
             p.UseShellExecute = false; p.CreateNoWindow = true; p.RedirectStandardOutput = true;
             Process pr = Process.Start(p); string o = pr.StandardOutput.ReadToEnd(); pr.WaitForExit(5000);
             string l = o.Split('\n')[0].Trim(); int v = l.LastIndexOf(',');
@@ -1388,7 +1388,7 @@ public static class Ollama {
     // Connexion au compte Ollama (modeles cloud) : « ollama signin » ouvre le navigateur.
     public static void ConnecterCompte() {
         string exe = Exe(); if (exe == null || !ProgrammeFiable(exe)) return;   // jamais un ollama.exe non signe par Ollama Inc.
-        ProcessStartInfo p = new ProcessStartInfo("cmd.exe", "/k \"title Compte Ollama & \"" + exe + "\" signin\""); p.UseShellExecute = true;
+        ProcessStartInfo p = new ProcessStartInfo(Path.Combine(Environment.SystemDirectory, "cmd.exe"), "/k \"title Compte Ollama & \"" + exe + "\" signin\""); p.UseShellExecute = true;
         Process.Start(p);
     }
 }
@@ -3032,7 +3032,7 @@ public static class Programme {
         try { using (SHA256 h = SHA256.Create()) return File.ReadAllText(Exe + ".sha256").Trim() == BitConverter.ToString(h.ComputeHash(File.ReadAllBytes(script))).Replace("-", ""); } catch { return false; }
     }
     static void Refaire(string script) {
-        ProcessStartInfo i = new ProcessStartInfo("powershell.exe", "-NoProfile -STA -ExecutionPolicy Bypass -WindowStyle Hidden -File \"" + script + "\""); i.UseShellExecute = false; i.CreateNoWindow = true; Process.Start(i);
+        ProcessStartInfo i = new ProcessStartInfo(Path.Combine(Environment.SystemDirectory, @"WindowsPowerShell\v1.0\powershell.exe"), "-NoProfile -STA -ExecutionPolicy Bypass -WindowStyle Hidden -File \"" + script + "\""); i.UseShellExecute = false; i.CreateNoWindow = true; Process.Start(i);
     }
     [STAThread] public static void Main(string[] a) {
         string script = null, mode = null; bool discret = false, veille = false;
@@ -3341,7 +3341,7 @@ public class SkyCraftBarre {
         if (py == null || !File.Exists(script)) { Afficher("Voix", "Le moteur n'est pas installé : relance l'installation de SpeakAct.", Ui.Rouge); cacheTimer.Stop(); cacheTimer.Start(); return; }
         FenetreConfirm c = new FenetreConfirm(saisie, "Installer la voix ?", "Il faut télécharger environ 790 Mo, une seule fois. Ensuite ta voix, en français ou en anglais, est comprise sur ce PC : elle n'est envoyée nulle part.", "Télécharger");
         c.ShowDialog(saisie); if (!c.Oui) return;
-        ProcessStartInfo i = new ProcessStartInfo("powershell.exe", "-NoProfile -ExecutionPolicy Bypass -File \"" + script + "\" -Python \"" + py + "\""); i.UseShellExecute = false;
+        ProcessStartInfo i = new ProcessStartInfo(Path.Combine(Environment.SystemDirectory, @"WindowsPowerShell\v1.0\powershell.exe"), "-NoProfile -ExecutionPolicy Bypass -File \"" + script + "\" -Python \"" + py + "\""); i.UseShellExecute = false;
         try { Process.Start(i); Afficher("Voix", "Téléchargement dans l'autre fenêtre. Quand elle dit que la voix est prête, reviens cliquer sur le micro.", Ui.Violet); } catch { Afficher("Voix", "Impossible de lancer le téléchargement.", Ui.Rouge); }
         cacheTimer.Stop(); cacheTimer.Start();
     }

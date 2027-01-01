@@ -255,7 +255,7 @@ def dossier_ouvert(f: dict):
         "[Console]::OutputEncoding=[Text.Encoding]::UTF8;$t=$null;foreach($w in (New-Object -ComObject Shell.Application).Windows()){"
         f"if($w.HWND -eq {int(f['h'])}){{$t=@($t)+$w.Document.Folder.Self.Path}}}};ConvertTo-Json -Compress @($t|?{{$_}})"
     )
-    s = subprocess.run(["powershell", "-NoProfile", "-Command", code], capture_output=True, stdin=subprocess.DEVNULL, creationflags=0x08000000, timeout=15)
+    s = subprocess.run([r.POWERSHELL, "-NoProfile", "-Command", code], capture_output=True, stdin=subprocess.DEVNULL, creationflags=0x08000000, timeout=15)
     chemins = [Path(c) for c in json.loads(s.stdout.decode("utf-8", "replace") or "[]") if c]
     nom = r.simple(re.split(r" [-–—] ", f["titre"])[0])
     bons = [c for c in chemins if c.is_dir() and (len(chemins) == 1 or nom.startswith(r.simple(c.name)))]

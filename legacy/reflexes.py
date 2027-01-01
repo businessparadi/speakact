@@ -25,6 +25,8 @@ u.PostMessageW.argtypes = [wintypes.HWND, wintypes.UINT, wintypes.WPARAM, wintyp
 u.ShowWindow.argtypes = [wintypes.HWND, ctypes.c_int]
 u.SetForegroundWindow.argtypes = [wintypes.HWND]
 u.FindWindowW.restype = wintypes.HWND
+# Le chemin complet : Windows cherche d'abord dans le dossier courant, où n'importe qui peut avoir posé un faux.
+POWERSHELL = os.path.join(os.environ.get("SystemRoot", r"C:\Windows"), r"System32\WindowsPowerShell\v1.0\powershell.exe")
 
 # Le même programme sous ses noms français, anglais, et comme la voix l'entend.
 NOMS = [
@@ -261,7 +263,7 @@ def applications(rafraichir: bool = False) -> dict[str, str]:
         if not rafraichir and time.time() - c.stat().st_mtime < 86400:
             return json.loads(c.read_text(encoding="utf-8"))
     r = subprocess.run(
-        ["powershell", "-NoProfile", "-Command", "[Console]::OutputEncoding=[Text.Encoding]::UTF8; Get-StartApps | ConvertTo-Json -Compress"],
+        [POWERSHELL, "-NoProfile", "-Command", "[Console]::OutputEncoding=[Text.Encoding]::UTF8; Get-StartApps | ConvertTo-Json -Compress"],
         capture_output=True, stdin=subprocess.DEVNULL, creationflags=0x08000000, timeout=20,
     )  # fmt: skip
     vues = json.loads(r.stdout.decode("utf-8", "replace") or "[]")
