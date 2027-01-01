@@ -2183,13 +2183,18 @@ public static class Bourse {
     // Dans sa propre fenetre d'Edge, sans barre d'adresse ; sinon le navigateur habituel.
     public static string Dossier = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "SkyCraft");   // celui ou bourse.py ecrit
     public static void OuvrirGraphique() {
-        string page = Path.Combine(Dossier, @"graphique\graphique.html"); if (!File.Exists(page)) return;
+        string page = Path.Combine(Dossier, @"graphique\graphique.html"); if (!File.Exists(page) || Agrandir()) return;   // deja ouverte : elle se met a jour seule
         string edge = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86), @"Microsoft\Edge\Application\msedge.exe");
         ProcessStartInfo i = File.Exists(edge) ? new ProcessStartInfo(edge, "--app=\"" + new Uri(page).AbsoluteUri + "\"") : new ProcessStartInfo(page); i.UseShellExecute = true; Process.Start(i);
-        new Thread(() => { for (int k = 0; k < 50; k++) { Thread.Sleep(200); foreach (string n in new string[] { "SpeakAct: the market", "SpeakAct : le marché" }) { IntPtr h = FindWindow("Chrome_WidgetWin_1", n); if (h != IntPtr.Zero) { ShowWindow(h, 3); return; } } } }) { IsBackground = true }.Start();   // en grand : tout doit se lire
+        new Thread(() => { for (int k = 0; k < 50 && !Agrandir(); k++) Thread.Sleep(200); }) { IsBackground = true }.Start();   // en grand : tout doit se lire
+    }
+    static bool Agrandir() {
+        IntPtr h = FindWindow("Chrome_WidgetWin_1", Langue.T("SpeakAct : le marché")); if (h == IntPtr.Zero) return false;
+        ShowWindow(h, 3); SetForegroundWindow(h); return true;
     }
     [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern IntPtr FindWindow(string classe, string titre);
     [DllImport("user32.dll")] static extern bool ShowWindow(IntPtr h, int n);
+    [DllImport("user32.dll")] static extern bool SetForegroundWindow(IntPtr h);
 }
 public class FenetreBourse : FenetrePro {
     readonly TextBox[] champs = new TextBox[3]; Label etat; Segments compte, garde; Pastille relier, oublier; readonly string python; string choix = "demo"; Dictionary<string, object> vu = new Dictionary<string, object>();
