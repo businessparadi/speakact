@@ -14,6 +14,7 @@ import time
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "legacy"))
+os.environ["SPEAKACT_LANGUE"] = "fr"  # ces essais lisent les phrases du code ; l'anglais : tests/langue.py
 import approbations as ap  # noqa: E402
 import messages as msg  # noqa: E402
 import remplacant as r  # noqa: E402

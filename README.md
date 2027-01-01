@@ -63,13 +63,16 @@
 | <kbd>Ctrl</kbd> <kbd>4</kbd> | Explain my screen |
 | <kbd>Ctrl</kbd> <kbd>5</kbd> | My phone |
 
-Change any key: the gear, then "Raccourcis" (shortcuts). If a video is playing, start with "SpeakAct".
+<p align="center"><img src="docs/images/shortcuts.png" alt="The shortcuts window" width="520"></p>
+
+Change any key: the gear, then **Shortcuts**. If a video is playing, start with "SpeakAct".
 
 ## Claude keeps working while you are away
 
 Write the mission and leave. When Claude Code or OpenCode asks a question, SpeakAct answers from your note.
 
-<p align="center"><img src="docs/images/stand-in.png" alt="The stand-in window: project, mission, duration" width="720"></p>
+<img src="docs/images/stand-in.webp" alt="Claude Code asks how to show the opening hours, SpeakAct answers, Claude finishes the page" width="100%">
+<p align="center"><sub>Real recording. Waiting times are sped up.</sub></p>
 
 | It can accept | It always waits for you |
 |---|---|
@@ -92,6 +95,8 @@ If it is unsure, it asks you, on the PC or on Telegram.
 
 Say "Bitcoin". SpeakAct reads the live market, draws the chart and explains it in plain words, even when the answer is "no trade now".
 To place an order, it connects to BloFin, shows the stop and the possible loss, and **waits for your Enter key every time**.
+
+<p align="center"><img src="docs/images/trading-window.png" alt="The trading window" width="560"></p>
 
 > [!WARNING]
 > Experimental. Orders have not been tried with a real BloFin key yet, and our tests on past prices do not prove a profit. You can lose money. Read [docs/11-TRADING.md](docs/11-TRADING.md) first.
@@ -119,10 +124,12 @@ Windows may show a blue warning, because SpeakAct is not signed yet: click **Mor
 
 You need the free Telegram app on your phone and on your PC.
 
-1. On the PC: the **gear**, then **Mon téléphone** (my phone).
-2. Click **Ouvrir BotFather**. Send it `/newbot`, choose a name, then a second name that ends with `bot`.
-3. It gives you a long key. Copy it into the SpeakAct window and click **Relier** (link). In Telegram, click **Start**.
-4. Choose a secret code of 4 to 8 digits and click **Écouter mon téléphone** (listen to my phone).
+<p align="center"><img src="docs/images/phone.png" alt="The phone window: connect Telegram, then choose a code" width="520"></p>
+
+1. On the PC: the **gear**, then **My phone**.
+2. Click **Open BotFather**. Send it `/newbot`, choose a name, then a second name that ends with `bot`.
+3. It gives you a long key. Copy it into the SpeakAct window and click **Connect**. In Telegram, click **Start**.
+4. Choose a secret code of 4 to 8 digits and click **Listen to my phone**.
 5. On the phone, send the code to your bot, then a voice message: **"Open the calculator"**.
 
 Next time, press <kbd>Ctrl</kbd> <kbd>5</kbd>. Keep the PC on and unlocked. Never give the key or the code to anyone.
@@ -130,7 +137,7 @@ Next time, press <kbd>Ctrl</kbd> <kbd>5</kbd>. Keep the PC on and unlocked. Neve
 <details>
 <summary>What the installer does, and how to remove SpeakAct</summary>
 
-The installer downloads the Freefall engine and refuses it if its fingerprint differs from the one in our source. SpeakAct does not start with Windows unless you ask. To remove it: **Settings > Apps**, or `legacy/uninstall.ps1`.
+The installer downloads an open-source engine and refuses it if its fingerprint differs from the one in our source. SpeakAct does not start with Windows unless you ask. To remove it: **Settings > Apps**, or `legacy/uninstall.ps1`.
 
 A local model works best with a graphics card of 6 GB of memory or more. With less, use an online model.
 
@@ -177,34 +184,32 @@ flowchart LR
   class F toi
 ```
 
-When an AI model is needed, the work goes through [Freefall](https://github.com/walidboulanouar/freefall), an open-source engine that sees the screen and acts on it.
+When an AI model is needed, the work goes through an [open-source engine](THIRD_PARTY_NOTICES.md) that sees the screen and acts on it.
 
 ## Status and roadmap
 
-SpeakAct is a **preview**. More than 450 automated tests cover its safety rules and everyday behaviour. Its windows are in French for now.
+SpeakAct is a **preview**. More than 450 automated tests cover its safety rules and everyday behaviour. Its windows speak English and French: change the language in the settings.
 
 | Ready to try | In progress | Later |
 |---|---|---|
 | Voice conversation | 90% success on ten real tasks, ten times each | Android and iPhone apps |
-| One key per feature | Windows in English | Signed installer |
-| Stand-in, video editing | Publishing videos, YouTube first | |
+| One key per feature | Publishing videos, YouTube first | Signed installer |
+| Stand-in, video editing | | |
 | Phone control and trading (experimental) | | |
 
 ## Go further
 
 | | |
 |---|---|
-| [`legacy/`](legacy/README.md) | The Windows app and its full guide, in French |
+| [`legacy/`](legacy/README.md) | The Windows app and its full guide |
 | [`docs/`](docs) | Architecture, threat model and decisions |
 | [`tests/`](tests) | Safety and behaviour tests |
 | [CONTRIBUTING.md](CONTRIBUTING.md) | How to work on the code |
 
 If you like SpeakAct, a star helps other people find it.
 
-## Credits and license
+## License
 
-[MIT](LICENSE). SpeakAct is built on [SkyCraft](https://github.com/AlanECE/skycraft) by AlanECE and
-[Freefall](https://github.com/walidboulanouar/freefall) by Walid Boulanouar, both MIT. Every credit is in
-[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+[MIT](LICENSE).
 
 SpeakAct is independent. It is not affiliated with OpenAI, Anthropic, Microsoft, BloFin, Telegram or any other company named here.

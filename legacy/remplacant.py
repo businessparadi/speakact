@@ -34,6 +34,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import approbations  # noqa: E402
+import langue  # noqa: E402
 import messages  # noqa: E402
 import ordinaires  # noqa: E402
 
@@ -290,7 +291,7 @@ def repondre_aux_questions(mission: dict, e: dict) -> dict | None:
     return {
         "hookSpecificOutput": {
             "hookEventName": "PreToolUse", "permissionDecision": "allow",
-            "permissionDecisionReason": "SpeakAct a répondu selon la note de mission de l'utilisateur",
+            "permissionDecisionReason": langue.T("SpeakAct a répondu selon la note de mission de l'utilisateur"),
             "updatedInput": {**e["tool_input"], "answers": {q: ", ".join(r) for q, r in reponses.items()}},
         }
     }  # fmt: skip
@@ -320,9 +321,9 @@ def repondre_a_la_fin(mission: dict, e: dict) -> dict | None:
     noter(mission, "répond", reponse)
     return {
         "decision": "block",
-        "reason": f"{reponse}\n\n(Réponse donnée par SpeakAct à la place de l'utilisateur, qui l'a activé sur ce projet : voir sa délégation dans "
+        "reason": langue.T(f"{reponse}\n\n(Réponse donnée par SpeakAct à la place de l'utilisateur, qui l'a activé sur ce projet : voir sa délégation dans "
         f"{"CLAUDE.local.md" if AGENT == "Claude" else "la fenêtre de SpeakAct"}. Passage de sa note de mission : « {d['quote']} ». Elle n'autorise ni envoi, ni publication, ni paiement, ni "
-        "suppression, ni changement d'accès.)",
+        "suppression, ni changement d'accès.)"),
     }
 
 
@@ -465,7 +466,7 @@ def attendre_claude(e: dict) -> tuple[dict | None, str | None]:
     if e.get("hook_event_name") == "Stop":
         texte = (e.get("last_assistant_message") or "").strip()
         reponse = attendre_reponse(cwd, texte, session) if texte else None
-        return None, reponse and PAR_TELEPHONE.format(reponse)
+        return None, reponse and langue.T(PAR_TELEPHONE.format(reponse))
     entree = e.get("tool_input") or {}
     reponses = attendre_reponse(cwd, entree.get("questions") or [], session) if entree.get("questions") else None
     if reponses is None:
@@ -539,7 +540,7 @@ def opencode(e: dict) -> dict:
         return {"garde": True}
     if genre == "attendre-fin":
         reponse = attendre_reponse(e["cwd"], e["texte"].strip(), e["session"])
-        return {"garde": True} | ({"reponse": PAR_TELEPHONE.format(reponse).replace("CLAUDE.local.md", "la fenêtre de SpeakAct")} if reponse else {})
+        return {"garde": True} | ({"reponse": langue.T(PAR_TELEPHONE.format(reponse)).replace("CLAUDE.local.md", langue.T("la fenêtre de SpeakAct"))} if reponse else {})
     if genre == "commande":
         if not e.get("connu"):
             noter(mission, "attend", "OpenCode utilise un terminal que je ne connais pas")
@@ -681,7 +682,7 @@ def deleguer(projet: str, note: str | None, fin: float = 0) -> None:
     reste = re.sub(rf"\n*{re.escape(DEBUT)}.*?{re.escape(FIN_BLOC)}\n?", "\n", avant, flags=re.DOTALL).strip("\n")
     if note is not None:
         citee = "\n".join("> " + x for x in note.replace("<!--", "").strip().splitlines())
-        bloc = DELEGATION.format(debut=DEBUT, fin=time.strftime("%d/%m/%Y à %H:%M", time.localtime(fin)), note=citee, fin_bloc=FIN_BLOC)
+        bloc = langue.T(DELEGATION).format(debut=DEBUT, fin=time.strftime(langue.T("%d/%m/%Y à %H:%M"), time.localtime(fin)), note=citee, fin_bloc=FIN_BLOC)
         reste = f"{reste}\n\n{bloc}" if reste else bloc
     elif reste:
         reste += "\n"
@@ -778,7 +779,7 @@ def reprendre(projet: str, dit: str = "") -> dict:
         options = ["--resume", c["id"], *(["--fork-session"] if c["etat"] == "attend" else [])]
     # Ses mots exacts, sur une ligne : « continue azuroute et corrige la page d'accueil » ne doit pas perdre la fin.
     dit = " ".join(dit.replace('"', "'").replace("\\", "/").split())[:1500]
-    return {"etat": c["etat"], "programme": programme, "arguments": subprocess.list2cmdline([*options, f"{CONTINUE} Je viens de dire : {dit}" if dit else CONTINUE])}
+    return {"etat": c["etat"], "programme": programme, "arguments": subprocess.list2cmdline([*options, langue.T(f"{CONTINUE} Je viens de dire : {dit}" if dit else CONTINUE)])}
 
 
 def main(a: list[str]) -> int:

@@ -41,6 +41,70 @@ using System.Threading;
 using System.Web.Script.Serialization;
 using System.Windows.Forms;
 
+// La langue : le code parle francais, l'ecran parle la langue choisie (anglais par defaut). Memes regles que langue.py :
+// une phrase inconnue (ecrite par l'utilisateur, un site ou l'IA) n'est jamais changee.
+public static class Langue {
+    public static string Code = Lue(); static Dictionary<string, string> exacts = new Dictionary<string, string>(); static List<KeyValuePair<Regex, string[]>> formes = new List<KeyValuePair<Regex, string[]>>();
+    static readonly Dictionary<string, string> dites = new Dictionary<string, string>();
+    static string Chemin { get { return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "SkyCraft", "langue.txt"); } }
+    static string Lue() {
+        string c = Environment.GetEnvironmentVariable("SPEAKACT_LANGUE"); if (string.IsNullOrEmpty(c)) try { c = File.ReadAllText(Chemin).Trim(); } catch { }
+        return c == "fr" ? "fr" : "en";
+    }
+    public static void Choisir(string c) { Code = c; Directory.CreateDirectory(Path.GetDirectoryName(Chemin)); File.WriteAllText(Chemin, c); lock (dites) dites.Clear(); }
+    public static void Charger(string dossier) {
+        try {
+            System.Web.Script.Serialization.JavaScriptSerializer j = new System.Web.Script.Serialization.JavaScriptSerializer(); j.MaxJsonLength = 4000000;
+            Dictionary<string, string> d = j.Deserialize<Dictionary<string, string>>(File.ReadAllText(Path.Combine(dossier, "langue.en.json"), Encoding.UTF8));
+            List<string> k = new List<string>(); foreach (string x in d.Keys) if (x.Contains("{}")) k.Add(x);
+            k.Sort((a, b) => { int n = b.Replace("{}", "").Length - a.Replace("{}", "").Length; return n != 0 ? n : string.CompareOrdinal(a, b); });
+            List<KeyValuePair<Regex, string[]>> l = new List<KeyValuePair<Regex, string[]>>();
+            foreach (string x in k) l.Add(new KeyValuePair<Regex, string[]>(new Regex("^" + Regex.Escape(x).Replace(@"\{}", "(.*?)") + @"\z", RegexOptions.Singleline | RegexOptions.CultureInvariant), d[x].Split(new string[] { "{}" }, StringSplitOptions.None)));
+            exacts = d; formes = l; lock (dites) dites.Clear();
+        } catch { }   // fichier absent : l'ecran reste en francais, rien ne casse
+    }
+    static string Une(string x, int fond) {
+        string r; if (exacts.TryGetValue(x, out r)) return r;
+        if (x.EndsWith(" ?") && (r = Une(x.Substring(0, x.Length - 2), fond)) != null) return r + "?";
+        if (fond < 3) foreach (KeyValuePair<Regex, string[]> f in formes) {
+            Match m = f.Key.Match(x); if (!m.Success) continue;
+            StringBuilder b = new StringBuilder(f.Value[0]); for (int i = 1; i < f.Value.Length; i++) b.Append(T(m.Groups[i].Value, fond + 1)).Append(f.Value[i]);
+            return b.ToString();
+        }
+        return null;
+    }
+    public static string T(string texte) { return T(texte, 0); }
+    static string T(string texte, int fond) {
+        if (Code == "fr" || string.IsNullOrEmpty(texte) || exacts.Count == 0) return texte;
+        string x = texte.Trim(), r; if (x.Length == 0) return texte;
+        lock (dites) if (dites.TryGetValue(texte, out r)) return r;
+        int debut = texte.IndexOf(x[0]); r = Une(x, fond);
+        if (r == null) {   // plusieurs phrases bout a bout : la plus longue suite connue d'abord
+            string[] p = Regex.Split(x, @"((?<=[.!?\u2026])[ ]+|\n+)"); StringBuilder b = new StringBuilder();
+            for (int i = 0; i < p.Length; ) {
+                int j = p.Length; string t = null;
+                for (; j > i; j -= 2) { if (j - i == p.Length) continue; t = Une(string.Concat(new List<string>(p).GetRange(i, j - i).ToArray()), fond); if (t != null) break; }
+                if (t == null) { j = i + 1; t = p[i]; }
+                b.Append(t); if (j < p.Length) b.Append(p[j]); i = j + 1;
+            }
+            r = b.ToString();
+        }
+        r = texte.Substring(0, debut) + r + texte.Substring(debut + x.Length);
+        lock (dites) { if (dites.Count > 600) dites.Clear(); dites[texte] = r; }
+        return r;
+    }
+    // Un controle et tout ce qu'il contient, maintenant et plus tard. Jamais un champ ou l'on ecrit.
+    public static void Suivre(Control c) {
+        if (Code == "fr" || c is TextBoxBase) return;
+        ComboBox liste = c as ComboBox;
+        if (liste != null) { if (liste.DropDownStyle == ComboBoxStyle.DropDownList) for (int i = 0; i < liste.Items.Count; i++) { string t = liste.Items[i] as string; if (t != null && T(t) != t) liste.Items[i] = T(t); } return; }
+        Traduire(c, null); c.TextChanged += Traduire; c.ControlAdded += Ajoute;
+        foreach (Control e in c.Controls) Suivre(e);
+    }
+    static void Ajoute(object s, ControlEventArgs e) { Suivre(e.Control); }
+    static void Traduire(object s, EventArgs e) { Control c = (Control)s; string t = T(c.Text); if (t != c.Text) c.Text = t; if (!string.IsNullOrEmpty(c.AccessibleName)) c.AccessibleName = T(c.AccessibleName); }
+}
+
 public static class Ui {
     [DllImport("dwmapi.dll")] static extern int DwmSetWindowAttribute(IntPtr h, int attr, ref int val, int size);
     public static readonly Color Fond = Color.FromArgb(16, 15, 21);
@@ -54,7 +118,8 @@ public static class Ui {
     public static readonly Color Vert = Color.FromArgb(124, 224, 160);
     public static readonly Color Orange = Color.FromArgb(255, 200, 90);
     public static readonly Color Rouge = Color.FromArgb(255, 128, 140);
-    public static readonly Color Violet = Color.FromArgb(150, 130, 255);
+    public static readonly Color Violet = Color.FromArgb(122, 222, 232);   // l'accent : l'eau du logo
+    public static readonly Color Eau = Color.FromArgb(8, 104, 216), EauBord = Color.FromArgb(70, 168, 240), EauVive = Color.FromArgb(12, 122, 226);
     public static readonly Color Rose = Color.FromArgb(255, 110, 200);
     // On arrondit nous-memes (rayon plus genereux que celui de Windows 11) : Windows ne doit pas rajouter les siens.
     public static void SansCoinsWindows(Form f) {
@@ -72,7 +137,8 @@ public static class Ui {
         if (n >= 1000) return (n / 1000.0).ToString("0.0") + " k";
         return n.ToString();
     }
-    public static string Go(double go) { return go.ToString(go < 10 ? "0.0" : "0", CultureInfo.GetCultureInfo("fr-FR")) + " Go"; }
+    public static string Go(double go) { return go.ToString(go < 10 ? "0.0" : "0", CultureInfo.GetCultureInfo(Langue.Code == "fr" ? "fr-FR" : "en-US")) + (Langue.Code == "fr" ? " Go" : " GB"); }
+    public static Font Icones(float t) { Font f = new Font("Segoe Fluent Icons", t); if (f.Name == "Segoe Fluent Icons") return f; f.Dispose(); return new Font("Segoe MDL2 Assets", t); }   // Windows 11, sinon 10
     public static Label Etiq(Control parent, string t, int x, int y, Font f, Color c) {
         Label l = new Label(); l.Text = t; l.Font = f; l.ForeColor = c; l.BackColor = Color.Transparent;
         l.Location = new Point(x, y); l.AutoSize = true; parent.Controls.Add(l); return l;
@@ -121,7 +187,7 @@ public static class Police {
 
 // Pastille / bouton arrondi peint a la main (survol + desactive).
 public class Pastille : Control {
-    public Color Remplissage = Ui.Voile, Contour = Ui.VoileBord, Survol = Color.Empty; public int Rayon = 12; bool dessus;
+    public Color Remplissage = Ui.Voile, Contour = Ui.VoileBord, Survol = Color.Empty; public int Rayon = 12; public string Glyphe; bool dessus;
     public Pastille() { SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.UserPaint | ControlStyles.ResizeRedraw | ControlStyles.SupportsTransparentBackColor, true);
         BackColor = Color.Transparent; ForeColor = Ui.Texte; Font = Police.Demi(9.5f); }
     protected override void OnMouseEnter(EventArgs e) { base.OnMouseEnter(e); dessus = true; Invalidate(); }
@@ -135,6 +201,11 @@ public class Pastille : Control {
         using (GraphicsPath p = Ui.Rond(r, Math.Min(Rayon, Height / 2))) {
             using (SolidBrush b = new SolidBrush(fond)) e.Graphics.FillPath(b, p);
             using (Pen pen = new Pen(Contour)) e.Graphics.DrawPath(pen, p);
+        }
+        if (Glyphe != null) {   // l'icone et le texte, centres ensemble
+            int l = string.IsNullOrEmpty(Text) ? 0 : TextRenderer.MeasureText(e.Graphics, Text, Font, Size, TextFormatFlags.NoPadding).Width + 8, x = Math.Max(6, (Width - 18 - l) / 2);
+            using (Font f = Ui.Icones(11f)) TextRenderer.DrawText(e.Graphics, Glyphe, f, new Rectangle(x, 1, 18, Height), Enabled ? ForeColor : Ui.Gris, TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPadding);
+            r = new Rectangle(x + 26, 0, Width - x - 30, Height - 1); TextRenderer.DrawText(e.Graphics, Text, Font, r, Enabled ? ForeColor : Ui.Gris, TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPadding); return;
         }
         TextRenderer.DrawText(e.Graphics, Text, Font, r, Enabled ? ForeColor : Ui.Gris, TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPadding);
     }
@@ -351,7 +422,7 @@ public class SaisieVerre : TextBox {
     protected override void WndProc(ref Message m) {
         base.WndProc(ref m);
         if (m.Msg == 0x000F && TextLength == 0 && Invite.Length > 0)
-            using (Graphics g = Graphics.FromHwnd(Handle)) TextRenderer.DrawText(g, Invite, Font, new Rectangle(0, 0, Width, Height), CouleurInvite, TextFormatFlags.NoPadding | TextFormatFlags.EndEllipsis | TextFormatFlags.Left | TextFormatFlags.Top);
+            using (Graphics g = Graphics.FromHwnd(Handle)) TextRenderer.DrawText(g, Langue.T(Invite), Font, new Rectangle(0, 0, Width, Height), CouleurInvite, TextFormatFlags.NoPadding | TextFormatFlags.EndEllipsis | TextFormatFlags.Left | TextFormatFlags.Top);
     }
     protected override void Dispose(bool d) { if (pinceau != IntPtr.Zero) { DeleteObject(pinceau); pinceau = IntPtr.Zero; } base.Dispose(d); }
 }
@@ -363,6 +434,8 @@ public class FenetreRonde : Form {
     public event Action VerreChange; System.Windows.Forms.Timer rythme; bool exclue;
     public FenetreRonde() { FormBorderStyle = FormBorderStyle.None; BackColor = Ui.Fond; StartPosition = FormStartPosition.Manual;
         ShowInTaskbar = false; TopMost = true; DoubleBuffered = true; Font = Police.F(9.5f); }
+    protected override void OnControlAdded(ControlEventArgs e) { base.OnControlAdded(e); Langue.Suivre(e.Control); }
+    protected override void OnTextChanged(EventArgs e) { base.OnTextChanged(e); string t = Langue.T(Text); if (t != Text) Text = t; }
     protected override void OnHandleCreated(EventArgs e) { base.OnHandleCreated(e); Ui.SansCoinsWindows(this); exclue = Verre.Exclure(this); Decouper(); }
     protected override void OnResize(EventArgs e) { base.OnResize(e); Decouper(); if (Visible && exclue) MajVerre(); Invalidate(); }
     protected override void OnLocationChanged(EventArgs e) { base.OnLocationChanged(e); if (Visible && exclue) MajVerre(); }
@@ -398,9 +471,88 @@ public class FenetreRonde : Form {
     public void Glisser() { ReleaseCapture(); SendMessage(Handle, 0xA1, 2, 0); if (Deplace != null) Deplace(); }
     protected override void OnMouseDown(MouseEventArgs e) { base.OnMouseDown(e); if (e.Button == MouseButtons.Left) Glisser(); }
     public Pastille BoutonFermer() {
-        Pastille x = new Pastille(); x.Text = "✕"; x.Font = new Font("Segoe UI Symbol", 11); x.Size = new Size(36, 30); x.Location = new Point(Width - 56, 14);
-        x.Remplissage = Color.FromArgb(44, 26, 32); x.Contour = Color.FromArgb(92, 46, 56); x.ForeColor = Ui.Rouge; x.Cursor = Cursors.Hand;
+        Pastille x = new Pastille(); x.Text = "✕"; x.AccessibleName = "Fermer"; x.Font = new Font("Segoe UI Symbol", 10); x.Size = new Size(34, 34); x.Rayon = 17; x.Location = new Point(Width - 58, 20);
+        x.Survol = Color.FromArgb(190, 196, 60, 70); x.Cursor = Cursors.Hand;
         x.Click += delegate { Close(); }; Controls.Add(x); return x;
+    }
+}
+
+// La base des fenetres de reglage : un en-tete avec la goutte, des groupes, des champs arrondis et des choix cote a cote.
+public class FenetrePro : FenetreRonde {
+    struct Groupe { public Rectangle R; public string Titre, Glyphe; }
+    readonly List<Groupe> groupes = new List<Groupe>(); readonly List<KeyValuePair<Control, Rectangle>> champs = new List<KeyValuePair<Control, Rectangle>>(); string titre, sous;
+    protected void Entete(string t, string s) { titre = t; sous = s; BoutonFermer(); }
+    protected void Carte(string t, string glyphe, int x, int y, int l, int h) { groupes.Add(new Groupe { R = new Rectangle(x, y, l, h), Titre = t, Glyphe = glyphe }); }
+    protected TextBox Champ(int x, int y, int l, int h) {
+        TextBox c = new TextBox(); c.BorderStyle = BorderStyle.None; c.BackColor = Ui.Champ; c.ForeColor = Ui.Texte; c.Font = Police.F(10.5f); c.Multiline = h > 44;
+        if (h > 44) { c.Location = new Point(x + 12, y + 10); c.Size = new Size(l - 18, h - 20); c.ScrollBars = ScrollBars.Vertical; Ui.Sombre(c); } else { c.Width = l - 24; c.Location = new Point(x + 12, y + (h - c.Height) / 2); }
+        Rectangle r = new Rectangle(x, y, l, h); champs.Add(new KeyValuePair<Control, Rectangle>(c, r)); c.GotFocus += delegate { Invalidate(Rectangle.Inflate(r, 3, 3)); }; c.LostFocus += delegate { Invalidate(Rectangle.Inflate(r, 3, 3)); }; Controls.Add(c); return c;
+    }
+    protected Pastille Bouton(string texte, int x, int y, int l, Action clic) { return Bouton(texte, null, x, y, l, clic); }
+    protected Pastille Bouton(string texte, string glyphe, int x, int y, int l, Action clic) { Pastille p = new Pastille(); p.Text = texte; p.Glyphe = glyphe; p.Size = new Size(l, 36); p.Location = new Point(x, y); p.Cursor = Cursors.Hand; p.Font = Police.Moyen(9.5f); p.Click += delegate { clic(); }; Controls.Add(p); return p; }
+    protected static void Plein(Pastille p, bool oui) { p.Remplissage = oui ? Ui.Eau : Ui.Voile; p.Contour = oui ? Ui.EauBord : Ui.VoileBord; p.Survol = oui ? Ui.EauVive : Color.Empty; p.Invalidate(); }
+    protected override void OnPaint(PaintEventArgs e) {
+        base.OnPaint(e); Graphics g = e.Graphics; g.SmoothingMode = SmoothingMode.AntiAlias; TextFormatFlags f = TextFormatFlags.NoPadding | TextFormatFlags.NoPrefix | TextFormatFlags.EndEllipsis;
+        if (titre != null) {
+            Icone.Dessiner(g, 24, 18, 42, Etat.Pret, 0, 0);
+            TextRenderer.DrawText(g, Langue.T(titre), Police.Gras(16), new Rectangle(78, 17, Width - 150, 26), Ui.Texte, f); TextRenderer.DrawText(g, Langue.T(sous), Police.F(9.5f), new Rectangle(79, 43, Width - 150, 20), Ui.Gris, f);
+        }
+        foreach (Groupe c in groupes) {
+            using (GraphicsPath p = Ui.Rond(c.R, 16)) { using (SolidBrush b = new SolidBrush(Color.FromArgb(70, 8, 14, 24))) g.FillPath(b, p); using (Pen o = new Pen(Color.FromArgb(40, 255, 255, 255))) g.DrawPath(o, p); }
+            if (c.Titre == null) continue;
+            using (Font i = Ui.Icones(12f)) TextRenderer.DrawText(g, c.Glyphe, i, new Rectangle(c.R.X + 16, c.R.Y + 13, 22, 20), Ui.Violet, f);
+            TextRenderer.DrawText(g, Langue.T(c.Titre), Police.Demi(10.5f), new Rectangle(c.R.X + 42, c.R.Y + 13, c.R.Width - 56, 20), Ui.Texte, f);
+        }
+        foreach (KeyValuePair<Control, Rectangle> c in champs) if (c.Key.Visible) using (GraphicsPath p = Ui.Rond(c.Value, 10)) {
+            using (SolidBrush b = new SolidBrush(Ui.Champ)) g.FillPath(b, p); using (Pen o = new Pen(c.Key.Focused ? Ui.Violet : Color.FromArgb(70, 255, 255, 255), c.Key.Focused ? 1.8f : 1f)) g.DrawPath(o, p);
+        }
+    }
+}
+// Des choix cote a cote : on voit tout de suite ce qui est possible et ce qui est choisi.
+public class Segments : Control {
+    readonly string[] noms; int choix; int dessus = -1; public event Action Change;
+    public int Choix { get { return choix; } set { choix = value; Invalidate(); } }
+    public Segments(string nom, string[] noms, int x, int y, int l) {
+        this.noms = noms; AccessibleName = nom; AccessibleRole = AccessibleRole.PageTabList; SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.UserPaint | ControlStyles.ResizeRedraw | ControlStyles.SupportsTransparentBackColor | ControlStyles.Selectable, true);
+        BackColor = Color.Transparent; Font = Police.Moyen(9.5f); Location = new Point(x, y); Size = new Size(l, 36); Cursor = Cursors.Hand; TabStop = true;
+    }
+    int Sous(int x) { return Math.Max(0, Math.Min(noms.Length - 1, x * noms.Length / Math.Max(1, Width))); }
+    void Prendre(int i) { if (i == choix || i < 0 || i >= noms.Length) return; choix = i; Invalidate(); if (Change != null) Change(); }
+    protected override void OnMouseMove(MouseEventArgs e) { base.OnMouseMove(e); int s = Sous(e.X); if (s != dessus) { dessus = s; Invalidate(); } }
+    protected override void OnMouseLeave(EventArgs e) { base.OnMouseLeave(e); dessus = -1; Invalidate(); }
+    protected override void OnMouseDown(MouseEventArgs e) { base.OnMouseDown(e); Focus(); Prendre(Sous(e.X)); }
+    protected override bool IsInputKey(Keys k) { return k == Keys.Left || k == Keys.Right || base.IsInputKey(k); }
+    protected override void OnKeyDown(KeyEventArgs e) { base.OnKeyDown(e); if (e.KeyCode == Keys.Left) Prendre(choix - 1); else if (e.KeyCode == Keys.Right) Prendre(choix + 1); }
+    protected override void OnGotFocus(EventArgs e) { base.OnGotFocus(e); Invalidate(); }
+    protected override void OnLostFocus(EventArgs e) { base.OnLostFocus(e); Invalidate(); }
+    protected override void OnPaint(PaintEventArgs e) {
+        Graphics g = e.Graphics; g.SmoothingMode = SmoothingMode.AntiAlias;
+        using (GraphicsPath p = Ui.Rond(new Rectangle(0, 0, Width - 1, Height - 1), 12)) { using (SolidBrush b = new SolidBrush(Ui.Voile)) g.FillPath(b, p); using (Pen o = new Pen(Focused ? Ui.Violet : Ui.VoileBord)) g.DrawPath(o, p); }
+        for (int i = 0; i < noms.Length; i++) {
+            Rectangle r = new Rectangle(i * Width / noms.Length + 3, 3, Width / noms.Length - 7, Height - 7);
+            if (i == choix || i == dessus) using (GraphicsPath p = Ui.Rond(r, 9)) using (SolidBrush b = new SolidBrush(i == choix ? Ui.Eau : Color.FromArgb(30, 255, 255, 255))) g.FillPath(b, p);
+            TextRenderer.DrawText(g, Langue.T(noms[i]), Font, r, i == choix ? Ui.Texte : Ui.Gris, TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPadding);
+        }
+    }
+}
+// La liste deroulante sombre et arrondie : celle de Windows reste blanche sur le verre.
+public class ListeChoix : ComboBox {
+    public ListeChoix(ComboBoxStyle s, int x, int y, int l) { DropDownStyle = s; FlatStyle = FlatStyle.Flat; DrawMode = DrawMode.OwnerDrawFixed; BackColor = Ui.Champ; ForeColor = Ui.Texte; Font = Police.F(11); ItemHeight = 28; Location = new Point(x, y); Width = l; }
+    protected override void OnDrawItem(DrawItemEventArgs e) {
+        bool sur = (e.State & DrawItemState.Selected) != 0 && (e.State & DrawItemState.ComboBoxEdit) == 0; using (SolidBrush b = new SolidBrush(sur ? Ui.Eau : Ui.Champ)) e.Graphics.FillRectangle(b, e.Bounds);
+        if (e.Index >= 0) TextRenderer.DrawText(e.Graphics, Langue.T(GetItemText(Items[e.Index])), Font, Rectangle.Inflate(e.Bounds, -8, 0), Ui.Texte, TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPadding);
+    }
+    protected override void OnGotFocus(EventArgs e) { base.OnGotFocus(e); Invalidate(); }
+    protected override void OnLostFocus(EventArgs e) { base.OnLostFocus(e); Invalidate(); }
+    protected override void WndProc(ref Message m) {
+        base.WndProc(ref m); if (m.Msg != 0x000F) return;
+        using (Graphics g = Graphics.FromHwnd(Handle)) {
+            Rectangle tout = new Rectangle(0, 0, Width - 1, Height - 1), fleche = new Rectangle(Width - 34, 1, 32, Height - 2);
+            using (SolidBrush b = new SolidBrush(Ui.Champ)) { if (DropDownStyle == ComboBoxStyle.DropDownList) g.FillRectangle(b, tout); else g.FillRectangle(b, fleche); }
+            if (DropDownStyle == ComboBoxStyle.DropDownList && SelectedIndex >= 0) TextRenderer.DrawText(g, Langue.T(GetItemText(SelectedItem)), Font, new Rectangle(12, 0, Width - 50, Height), Ui.Texte, TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPadding);
+            using (Font f = Ui.Icones(8.5f)) TextRenderer.DrawText(g, "\uE70D", f, fleche, Ui.Gris, TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPadding);
+            using (Pen o = new Pen(Focused ? Ui.Violet : Color.FromArgb(88, 92, 104))) g.DrawRectangle(o, tout);
+        }
     }
 }
 
@@ -523,6 +675,7 @@ public class Bandeau : FenetreRonde {
         int i = t.LastIndexOf(' ', 25); return t.Substring(0, i > 8 ? i : 25).TrimEnd(',', ' ') + "…";
     }
     public void Montrer(Etat e, string texte) {
+        texte = Langue.T(texte);
         if (etat == e && mots == texte) return;
         etat = e; mots = texte ?? ""; AccessibleName = "SpeakAct : " + mots;
         if (!Ouverte && Width != Petite.Width) Bounds = new Rectangle(Left + (Width - Petite.Width) / 2, Top, Petite.Width, Height);
@@ -586,7 +739,7 @@ public class FenetreAccord : FenetreRonde {
         Size = new Size(560, detail == null ? 60 : 146); RayonFenetre = 30; Rectangle wa = Screen.PrimaryScreen.WorkingArea; Location = new Point(wa.X + (wa.Width - Width) / 2, wa.Bottom - Height - 18);
         Text = "SpeakAct demande ton accord"; KeyPreview = true;
         Label q = Ui.Etiq(this, question, 66, 10, Police.Demi(10.5f), Ui.Texte); q.AutoSize = false; q.Size = new Size(330, 40); q.TextAlign = ContentAlignment.MiddleLeft; q.AutoEllipsis = true; q.UseMnemonic = false;
-        Pastille oui = new Pastille(); oui.Text = "Oui : Entrée"; oui.Size = new Size(76, 32); oui.Location = new Point(400, 14); oui.Font = Police.Moyen(8.5f); oui.Remplissage = Color.FromArgb(92, 72, 230); oui.Contour = Color.FromArgb(130, 108, 255); oui.Survol = Color.FromArgb(112, 92, 250); oui.Cursor = Cursors.Hand; oui.Click += delegate { Decider(true); };
+        Pastille oui = new Pastille(); oui.Text = "Oui : Entrée"; oui.Size = new Size(76, 32); oui.Location = new Point(400, 14); oui.Font = Police.Moyen(8.5f); oui.Remplissage = Ui.Eau; oui.Contour = Ui.EauBord; oui.Survol = Ui.EauVive; oui.Cursor = Cursors.Hand; oui.Click += delegate { Decider(true); };
         Pastille non = new Pastille(); non.Text = "Non : Échap"; non.Size = new Size(76, 32); non.Location = new Point(478, 14); non.Font = Police.Moyen(8.5f); non.Cursor = Cursors.Hand; non.Click += delegate { Decider(false); };
         Controls.Add(oui); Controls.Add(non);
         if (detail != null) { Label d = Ui.Etiq(this, detail, 66, 56, Police.F(10.5f), Ui.Texte); d.AutoSize = false; d.Size = new Size(478, 80); d.UseMnemonic = false; }
@@ -1303,7 +1456,7 @@ public class FenetreConfirm : FenetreRonde {
         Location = new Point(parent.Left + (parent.Width - Width) / 2, parent.Top + Math.Max(20, (parent.Height - Height) / 2));
         Ui.Etiq(this, titre, 26, 22, Police.Gras(15), Ui.Texte);
         Label t = Ui.Paragraphe(this, texte, 28, 64, 444, Police.F(10.5f), Color.FromArgb(205, 203, 222));
-        Pastille ok = new Pastille(); ok.Text = bouton; ok.Remplissage = Color.FromArgb(92, 72, 230); ok.Contour = Color.FromArgb(130, 108, 255); ok.Survol = Color.FromArgb(112, 92, 250);
+        Pastille ok = new Pastille(); ok.Text = bouton; ok.Remplissage = Ui.Eau; ok.Contour = Ui.EauBord; ok.Survol = Ui.EauVive;
         ok.Size = new Size(150, 38); ok.Cursor = Cursors.Hand; ok.Click += delegate { Oui = true; Close(); };
         Pastille non = new Pastille(); non.Text = "Annuler"; non.Size = new Size(110, 38); non.Cursor = Cursors.Hand; non.Click += delegate { Close(); };
         int y = t.Bottom + 26; Height = y + 62;
@@ -1337,73 +1490,69 @@ public class LigneModele : PanneauRond {
     }
 }
 
-public class FenetreReglages : FenetreRonde {
+public class FenetreReglages : FenetrePro {
     ComboBox cbF, cbM, cbLm; TextBox txtCle; Label etat, lblMachine, lblCloud, lblLm, lblOmni; Panel pCle, pLocal, pCloud, pLm, pOmni; Panel listeLocale, listeCloud;
-    public bool Ok, Touches, Tel; string choixLocal, choixCloud; bool occupe, annuler; int vitesse;
+    public bool Ok, Touches, Tel, Parler; string choixLocal, choixCloud; bool occupe, annuler; int vitesse;
     Dictionary<string, long> installes = new Dictionary<string, long>();
     List<LigneModele> lignes = new List<LigneModele>();
     static readonly string[] Choix = { "OpenRouter  ·  clé API (le plus simple)", "Anthropic  ·  clé API", "OpenAI  ·  clé API",
                                        "Modèle local  ·  100 % gratuit (hébergé automatiquement sur ta machine)", "Compte Ollama  ·  modèles cloud",
                                        "LM Studio  ·  gratuit, avec les modèles déjà sur ce PC", "LFM3-Omni 2B  ·  gratuit, avec llama.cpp (essai)" };
     static readonly string[] Vendeurs = { "openrouter", "anthropic", "openai", "ollama", "ollama", "lmstudio", "llamacpp" };
-    static readonly Color VioletFonce = Color.FromArgb(92, 72, 230), VioletBord = Color.FromArgb(130, 108, 255);
+    static readonly Color VioletFonce = Ui.Eau, VioletBord = Ui.EauBord;
 
     public FenetreReglages(Form parent) {
-        Size = new Size(680, 660);
+        Size = new Size(680, 690);
         Location = Ui.SousOuCentre(this, parent);
-        Ui.Etiq(this, "Réglages de SpeakAct", 26, 20, Police.Gras(16), Ui.Texte);
-        BoutonFermer(); Pastille rac = new Pastille(); rac.Text = "Raccourcis"; rac.Size = new Size(116, 32); rac.Location = new Point(496, 18); rac.Cursor = Cursors.Hand; rac.Font = Police.Moyen(9f); rac.Click += delegate { Touches = true; Close(); }; Controls.Add(rac); Pastille tl = new Pastille(); tl.Text = "Mon téléphone"; tl.Size = new Size(126, 32); tl.Location = new Point(362, 18); tl.Cursor = Cursors.Hand; tl.Font = Police.Moyen(9f); tl.Click += delegate { Tel = true; Close(); }; Controls.Add(tl);
+        Entete("Réglages de SpeakAct", "Le modèle, la vitesse et la langue."); Pastille rac = new Pastille(); rac.Text = "Raccourcis"; rac.Size = new Size(120, 32); rac.Glyphe = "\uE765"; rac.Location = new Point(492, 21); rac.Cursor = Cursors.Hand; rac.Font = Police.Moyen(9f); rac.Click += delegate { Touches = true; Close(); }; Controls.Add(rac); Pastille tl = new Pastille(); tl.Text = "Mon téléphone"; tl.Size = new Size(140, 32); tl.Glyphe = "\uE8EA"; tl.Location = new Point(344, 21); tl.Cursor = Cursors.Hand; tl.Font = Police.Moyen(9f); tl.Click += delegate { Tel = true; Close(); }; Controls.Add(tl);
         string spec = Reglages.Spec();
 
-        Ui.Etiq(this, "Avec quoi SpeakAct réfléchit-il ?", 28, 68, Police.Moyen(9.5f), Ui.Gris);
-        cbF = new ComboBox(); cbF.DropDownStyle = ComboBoxStyle.DropDownList; cbF.FlatStyle = FlatStyle.Flat;
-        cbF.BackColor = Ui.Champ; cbF.ForeColor = Ui.Texte; cbF.Font = Police.F(11); cbF.Location = new Point(28, 90); cbF.Width = 624;
+        Ui.Etiq(this, "Avec quoi SpeakAct réfléchit-il ?", 28, 82, Police.Moyen(9.5f), Ui.Gris);
+        cbF = new ListeChoix(ComboBoxStyle.DropDownList, 28, 106, 624);
         cbF.Items.AddRange(Choix); Controls.Add(cbF);
 
         // Cle API (OpenRouter, Anthropic, OpenAI)
-        pCle = new Panel(); pCle.Location = new Point(0, 136); pCle.Size = new Size(Width, 400); pCle.BackColor = Color.Transparent; Controls.Add(pCle);
+        pCle = new Panel(); pCle.Location = new Point(0, 160); pCle.Size = new Size(Width, 400); pCle.BackColor = Color.Transparent; Controls.Add(pCle);
         Ui.Etiq(pCle, "Clé API (laisser vide pour garder l'actuelle)", 28, 6, Police.Moyen(9.5f), Ui.Gris);
-        txtCle = new TextBox(); txtCle.UseSystemPasswordChar = true; txtCle.BorderStyle = BorderStyle.FixedSingle;
-        txtCle.BackColor = Ui.Champ; txtCle.ForeColor = Ui.Texte; txtCle.Font = Police.F(11); txtCle.Location = new Point(28, 28); txtCle.Width = 624;
-        pCle.Controls.Add(txtCle);
-        etat = Ui.Etiq(pCle, "", 28, 60, Police.F(9), Ui.Vert);
-        Ui.Etiq(pCle, "Modèle (liste ou nom exact)", 28, 90, Police.Moyen(9.5f), Ui.Gris);
-        cbM = new ComboBox(); cbM.DropDownStyle = ComboBoxStyle.DropDown; cbM.FlatStyle = FlatStyle.Flat;
-        cbM.BackColor = Ui.Champ; cbM.ForeColor = Ui.Texte; cbM.Font = Police.F(11); cbM.Location = new Point(28, 112); cbM.Width = 624;
+        PanneauRond cadre = new PanneauRond(); cadre.Rayon = 10; cadre.Remplissage = Ui.Champ; cadre.Location = new Point(28, 28); cadre.Size = new Size(624, 38); pCle.Controls.Add(cadre);
+        txtCle = new TextBox(); txtCle.UseSystemPasswordChar = true; txtCle.BorderStyle = BorderStyle.None; txtCle.AccessibleName = "Clé API";
+        txtCle.BackColor = Ui.Champ; txtCle.ForeColor = Ui.Texte; txtCle.Font = Police.F(11); txtCle.Width = 600; txtCle.Location = new Point(12, (38 - txtCle.Height) / 2); cadre.Controls.Add(txtCle);
+        etat = Ui.Etiq(pCle, "", 28, 70, Police.F(9), Ui.Vert);
+        Ui.Etiq(pCle, "Modèle (liste ou nom exact)", 28, 104, Police.Moyen(9.5f), Ui.Gris);
+        cbM = new ListeChoix(ComboBoxStyle.DropDown, 28, 128, 624);
         pCle.Controls.Add(cbM);
         Ui.Paragraphe(pCle, "Les modèles en ligne sont les plus précis. Tu paies à l'usage chez le fournisseur (souvent quelques centimes par tâche). Les captures de ton écran partent chez lui.",
-            28, 156, 620, Police.F(9.5f), Ui.Gris);
+            28, 178, 620, Police.F(9.5f), Ui.Gris);
 
         // Modele local (Ollama)
-        pLocal = new Panel(); pLocal.Location = new Point(0, 136); pLocal.Size = new Size(Width, 450); pLocal.BackColor = Color.Transparent; Controls.Add(pLocal);
-        lblMachine = Ui.Etiq(pLocal, "Analyse de ta machine…", 28, 4, Police.Demi(10), Color.FromArgb(190, 175, 255));
+        pLocal = new Panel(); pLocal.Location = new Point(0, 160); pLocal.Size = new Size(Width, 450); pLocal.BackColor = Color.Transparent; Controls.Add(pLocal);
+        lblMachine = Ui.Etiq(pLocal, "Analyse de ta machine…", 28, 4, Police.Demi(10), Ui.Violet);
         Ui.Paragraphe(pLocal, "Gratuit, et ton écran ne quitte jamais ton PC. Plus lent et moins précis que les modèles en ligne. Seuls les modèles qui voient l'écran peuvent cliquer. DeepSeek n'existe qu'en cloud : choisis « Compte Ollama ».",
             28, 28, 620, Police.F(9), Ui.Gris);
         listeLocale = new ListeVerre(); listeLocale.Location = new Point(24, 72); listeLocale.Size = new Size(636, 372);
         pLocal.Controls.Add(listeLocale);
 
         // Compte Ollama (cloud)
-        pCloud = new Panel(); pCloud.Location = new Point(0, 136); pCloud.Size = new Size(Width, 410); pCloud.BackColor = Color.Transparent; Controls.Add(pCloud);
+        pCloud = new Panel(); pCloud.Location = new Point(0, 160); pCloud.Size = new Size(Width, 410); pCloud.BackColor = Color.Transparent; Controls.Add(pCloud);
         Ui.Paragraphe(pCloud, "Les modèles cloud d'Ollama tournent sur les serveurs d'Ollama avec ton compte (offre gratuite limitée, ou abonnement Ollama). Rien n'est installé sur ta carte graphique, mais les captures de ton écran partent chez Ollama.",
             28, 4, 620, Police.F(9.5f), Ui.Gris);
         Pastille connexion = new Pastille(); connexion.Text = "Se connecter à mon compte Ollama"; connexion.Size = new Size(290, 36); connexion.Location = new Point(28, 70);
-        connexion.Remplissage = VioletFonce; connexion.Contour = VioletBord; connexion.Survol = Color.FromArgb(112, 92, 250); connexion.Cursor = Cursors.Hand;
+        connexion.Remplissage = VioletFonce; connexion.Contour = VioletBord; connexion.Survol = Ui.EauVive; connexion.Cursor = Cursors.Hand;
         connexion.Click += delegate { Connexion(); }; pCloud.Controls.Add(connexion);
         lblCloud = Ui.Paragraphe(pCloud, "Une fenêtre s'ouvre : connecte-toi dans ton navigateur, puis reviens ici et ajoute un modèle.", 330, 72, 320, Police.F(9), Ui.Gris);
         listeCloud = new ListeVerre(); listeCloud.Location = new Point(24, 124); listeCloud.Size = new Size(636, 300);
         pCloud.Controls.Add(listeCloud);
 
         // LM Studio (deja installe par l'utilisateur)
-        pLm = new Panel(); pLm.Location = new Point(0, 136); pLm.Size = new Size(Width, 300); pLm.BackColor = Color.Transparent; Controls.Add(pLm);
+        pLm = new Panel(); pLm.Location = new Point(0, 160); pLm.Size = new Size(Width, 300); pLm.BackColor = Color.Transparent; Controls.Add(pLm);
         Ui.Paragraphe(pLm, "Gratuit, et ton écran ne quitte jamais ton PC. SpeakAct lance LM Studio tout seul. Le premier chargement peut prendre une minute, et chaque étape est plus lente qu'avec un modèle en ligne.",
             28, 4, 620, Police.F(9.5f), Ui.Gris);
         Ui.Etiq(pLm, "Modèle (seuls ceux qui voient l'écran sont proposés)", 28, 66, Police.Moyen(9.5f), Ui.Gris);
-        cbLm = new ComboBox(); cbLm.DropDownStyle = ComboBoxStyle.DropDownList; cbLm.FlatStyle = FlatStyle.Flat; cbLm.BackColor = Ui.Champ; cbLm.ForeColor = Ui.Texte;
-        cbLm.Font = Police.F(11); cbLm.Location = new Point(28, 88); cbLm.Width = 624; pLm.Controls.Add(cbLm);
-        lblLm = Ui.Paragraphe(pLm, "", 28, 126, 620, Police.F(9.5f), Ui.Orange);
+        cbLm = new ListeChoix(ComboBoxStyle.DropDownList, 28, 90, 624); pLm.Controls.Add(cbLm);
+        lblLm = Ui.Paragraphe(pLm, "", 28, 136, 620, Police.F(9.5f), Ui.Orange);
 
         // LFM3-Omni, avec llama.cpp (deja installe par l'utilisateur)
-        pOmni = new Panel(); pOmni.Location = new Point(0, 136); pOmni.Size = new Size(Width, 300); pOmni.BackColor = Color.Transparent; Controls.Add(pOmni);
+        pOmni = new Panel(); pOmni.Location = new Point(0, 160); pOmni.Size = new Size(Width, 300); pOmni.BackColor = Color.Transparent; Controls.Add(pOmni);
         Ui.Paragraphe(pOmni, "Un petit modèle gratuit qui voit l'écran, et qui tient dans une carte graphique de 4 Go. Rien ne quitte ton PC. À l'essai : sa précision sur l'écran n'est pas encore mesurée, et il a été modifié pour ne presque rien refuser. Les demandes d'accord de SpeakAct restent les mêmes.",
             28, 4, 620, Police.F(9.5f), Ui.Gris);
         lblOmni = Ui.Paragraphe(pOmni, "", 28, 92, 620, Police.Demi(10), Ui.Texte);
@@ -1413,12 +1562,14 @@ public class FenetreReglages : FenetreRonde {
         int i0 = Reglages.Fournisseur(spec) == "ollama" ? (Reglages.EstCloudOllama(spec) ? 4 : 3) : Math.Max(0, Array.IndexOf(Vendeurs, Reglages.Fournisseur(spec)));
         cbF.SelectedIndex = i0;
 
-        Pastille ok = new Pastille(); ok.Text = "Enregistrer"; ok.Remplissage = VioletFonce; ok.Contour = VioletBord; ok.Survol = Color.FromArgb(112, 92, 250);
+        Pastille ok = new Pastille(); ok.Text = "Enregistrer"; ok.Remplissage = VioletFonce; ok.Contour = VioletBord; ok.Survol = Ui.EauVive;
         ok.Size = new Size(140, 38); ok.Location = new Point(Width - 28 - 140, Height - 60); ok.Cursor = Cursors.Hand; ok.Click += delegate { Enregistrer(); };
-        Pastille vit = new Pastille(); vit.Size = new Size(210, 38); vit.Location = new Point(28, Height - 60); vit.Cursor = Cursors.Hand; vitesse = Array.IndexOf(Reglages.Vitesses, Reglages.Vitesse());
+        Pastille vit = new Pastille(); vit.Glyphe = "\uEC4A"; vit.Size = new Size(210, 38); vit.Location = new Point(28, Height - 60); vit.Cursor = Cursors.Hand; vitesse = Array.IndexOf(Reglages.Vitesses, Reglages.Vitesse());
         FormClosed += delegate { if (Ok) Reglages.EcrireVitesse(Reglages.Vitesses[vitesse]); };
         vit.Text = "Vitesse : " + Reglages.NomsVitesses[vitesse]; vit.AccessibleName = "Vitesse de travail"; Controls.Add(vit);
         vit.Click += delegate { vitesse = (vitesse + 1) % 3; vit.Text = "Vitesse : " + Reglages.NomsVitesses[vitesse]; vit.Invalidate(); };
+        Pastille lan = new Pastille(); lan.Text = Langue.Code == "fr" ? "Français" : "English"; lan.AccessibleName = Langue.Code == "fr" ? "Langue : français" : "Langue : anglais"; lan.Glyphe = "\uE774"; lan.Size = new Size(124, 38); lan.Location = new Point(248, Height - 60); lan.Cursor = Cursors.Hand;
+        lan.Click += delegate { if (occupe) return; Langue.Choisir(Langue.Code == "fr" ? "en" : "fr"); Parler = true; Close(); }; Controls.Add(lan);
         Pastille ann = new Pastille(); ann.Text = "Annuler"; ann.Size = new Size(110, 38); ann.Location = new Point(ok.Left - 10 - 110, Height - 60);
         ann.Cursor = Cursors.Hand; ann.Click += delegate { Close(); };
         Controls.Add(ok); Controls.Add(ann);
@@ -1449,7 +1600,7 @@ public class FenetreReglages : FenetreRonde {
             string f = Vendeurs[i];
             cbM.Items.Clear(); cbM.Items.AddRange(Reglages.Modeles(f));
             cbM.Text = f == Reglages.Fournisseur(spec) ? Reglages.Modele(spec) : Reglages.Modeles(f)[0];
-            etat.Text = Reglages.EtatCle(f); etat.ForeColor = etat.Text.StartsWith("Aucune") ? Ui.Orange : Ui.Vert;
+            string dit = Reglages.EtatCle(f); etat.Text = dit; etat.ForeColor = dit.StartsWith("Aucune") ? Ui.Orange : Ui.Vert;
         }
     }
 
@@ -1471,14 +1622,14 @@ public class FenetreReglages : FenetreRonde {
         listeLocale.Controls.Clear(); listeCloud.Controls.Clear(); lignes.Clear();
         int y = 0;
         foreach (ModeleOllama m in Catalogue.Locaux) {
-            string d = Ui.Go(m.Go) + "  ·  " + m.Editeur + "  ·  " + m.Note;
+            string d = Ui.Go(m.Go) + "  ·  " + m.Editeur + "  ·  " + Langue.T(m.Note);
             LigneModele l = new LigneModele(m, null, 610, d); l.Location = new Point(0, y); y += 72;
             LigneModele lc = l; l.Bouton.Click += delegate { Agir(lc); };
             listeLocale.Controls.Add(l); lignes.Add(l);
         }
         y = 0;
         foreach (ModeleOllama m in Catalogue.Cloud) {
-            LigneModele l = new LigneModele(m, null, 610, m.Editeur + "  ·  " + m.Note); l.Location = new Point(0, y); y += 72;
+            LigneModele l = new LigneModele(m, null, 610, m.Editeur + "  ·  " + Langue.T(m.Note)); l.Location = new Point(0, y); y += 72;
             LigneModele lc = l; l.Bouton.Click += delegate { Agir(lc); };
             listeCloud.Controls.Add(l); lignes.Add(l);
         }
@@ -1594,15 +1745,14 @@ public class FenetreReglages : FenetreRonde {
 }
 
 // Le « ? » : a quoi sert SpeakAct, comment l'utiliser, et les modeles installes (avec Supprimer).
-public class FenetreAide : FenetreRonde {
+public class FenetreAide : FenetrePro {
     Panel contenu, listeModeles; int yListe; public bool Quitter, Redemarrer;
-    void Bouton(string t, int x, int l, Action clic) { Pastille p = new Pastille(); p.Text = t; p.Size = new Size(l, 32); p.Location = new Point(x, 18); p.Cursor = Cursors.Hand; p.Font = Police.Moyen(9f); p.Click += delegate { clic(); Close(); }; Controls.Add(p); }
     public FenetreAide(Form parent) {
         Size = new Size(700, 700);
         Location = Ui.SousOuCentre(this, parent);
-        Ui.Etiq(this, "SpeakAct, mode d'emploi", 26, 20, Police.Gras(16), Ui.Texte);
-        BoutonFermer(); Bouton("Redémarrer", 404, 116, () => Redemarrer = true); Bouton("Quitter", 530, 96, () => Quitter = true);
-        contenu = new ListeVerre(); contenu.Location = new Point(10, 64); contenu.Size = new Size(Width - 20, Height - 80);
+        Entete("SpeakAct, mode d'emploi", "Tout tient en quelques touches et quelques mots.");
+        Bouton("Redémarrer", "\uE72C", 396, 21, 128, () => { Redemarrer = true; Close(); }); Bouton("Quitter", 532, 21, 90, () => { Quitter = true; Close(); });
+        contenu = new ListeVerre(); contenu.Location = new Point(10, 80); contenu.Size = new Size(Width - 20, Height - 96);
         Controls.Add(contenu);
         int y = 4; int L = 620; Dictionary<string, string> k = Raccourcis.Lire();
         y = Section("C'est quoi ?", "Une IA qui utilise ton ordinateur à ta place. Tu écris (ou dictes) une tâche, la barre disparaît, et SpeakAct regarde ton écran, clique et tape jusqu'à ce que ce soit fait.", y, L);
@@ -1635,7 +1785,7 @@ public class FenetreAide : FenetreRonde {
         Charger();
     }
     int Section(string titre, string texte, int y, int L) {
-        Ui.Etiq(contenu, titre, 16, y, Police.Demi(12.5f), Color.FromArgb(200, 186, 255));
+        Ui.Etiq(contenu, titre, 16, y, Police.Demi(12.5f), Ui.Violet);
         Label t = Ui.Paragraphe(contenu, texte, 17, y + 28, L, Police.F(10), Color.FromArgb(214, 212, 230));
         return t.Bottom + 22;
     }
@@ -1887,10 +2037,15 @@ public static class Remplacant {
     public static List<Dictionary<string, object>> Missions() {
         List<Dictionary<string, object>> l = new List<Dictionary<string, object>>(); if (!Directory.Exists(Dossier)) return l;
         foreach (string f in Directory.GetFiles(Dossier, "*.json")) try { l.Add((Dictionary<string, object>)new JavaScriptSerializer().DeserializeObject(File.ReadAllText(f, Encoding.UTF8))); } catch { }
-        l.Sort((a, b) => Nombre(b, "debut").CompareTo(Nombre(a, "debut"))); return l;
+        l.Sort((a, b) => Nombre(b, "debut").CompareTo(Nombre(a, "debut"))); return l.FindAll(m => Visible(m["projet"] as string));
     }
+    // Tournage : seuls les projets de ce dossier se montrent, jamais ceux de l'utilisateur.
+    static bool Visible(string p) { string d = Environment.GetEnvironmentVariable("SPEAKACT_PROJETS"); return string.IsNullOrEmpty(d) || (p ?? "").StartsWith(d, StringComparison.OrdinalIgnoreCase); }
     // La mission livree avec SpeakAct : elle vaut pour tous les projets, l'utilisateur peut la changer dans la fenetre.
-    public static string MissionType() { try { return File.ReadAllText(Path.Combine(Path.GetDirectoryName(Script), "mission.txt"), Encoding.UTF8).Replace("\r", "").Trim().Replace("\n", "\r\n"); } catch { return ""; } }
+    public static string MissionType() { return MissionType(Langue.Code); }
+    static string MissionType(string l) { try { return File.ReadAllText(Path.Combine(Path.GetDirectoryName(Script), l == "fr" ? "mission.txt" : "mission.en.txt"), Encoding.UTF8).Replace("\r", "").Trim().Replace("\n", "\r\n"); } catch { return ""; } }
+    // Une mission gardee telle que livree suit la langue de l'ecran ; une mission ecrite par l'utilisateur ne change jamais.
+    public static string MissionGardee(string n) { n = n.Replace("\r", "").Trim().Replace("\n", "\r\n"); return n == MissionType("fr") || n == MissionType("en") ? MissionType() : n; }
     public static string DossierClaude { get { string d = Environment.GetEnvironmentVariable("CLAUDE_CONFIG_DIR"); return string.IsNullOrEmpty(d) ? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".claude") : d; } }
     // Les derniers projets ouverts dans Claude Code. Seul le dossier (« cwd ») est lu, au debut de la derniere conversation ; rien n'est garde.
     public static List<string> Recents(string claude, string maison, string exclu) {
@@ -1939,11 +2094,11 @@ public static class Remplacant {
     // Dit a la voix : la mission de ce projet si elle existe, sinon la mission type. 2 heures, et les modifications de fichiers attendent.
     public static string Continuer(string python, string dossier, string dit) {
         Dictionary<string, object> m = Missions().Find(x => string.Equals((string)x["projet"], dossier, StringComparison.OrdinalIgnoreCase)); string nom = Path.GetFileName(dossier);
-        if (m == null || !Active(m) || m.ContainsKey("arrete")) { string r = Lancer(python, "activer \"" + dossier + "\" 2" + (m != null && Equals(m["modifier"], true) ? " --modifier" : ""), m != null ? (string)m["note"] : MissionType()); if (r != "ok") return r; nom += ", je te remplace pendant 2 heures"; }
+        if (m == null || !Active(m) || m.ContainsKey("arrete")) { string r = Lancer(python, "activer \"" + dossier + "\" 2" + (m != null && Equals(m["modifier"], true) ? " --modifier" : ""), m != null ? MissionGardee((string)m["note"]) : MissionType()); if (r != "ok") return r; nom += ", je te remplace pendant 2 heures"; }
         return nom + ". " + Reprendre(python, dossier, dit);
     }
     public static double Nombre(Dictionary<string, object> d, string k) { object v; return d.TryGetValue(k, out v) ? Convert.ToDouble(v, CultureInfo.InvariantCulture) : 0; }
-    public static List<string> ProjetsRecents() { return Recents(DossierClaude, Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), Path.GetDirectoryName(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData))); }
+    public static List<string> ProjetsRecents() { return Recents(DossierClaude, Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), Path.GetDirectoryName(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData))).FindAll(Visible); }
     public static double Maintenant() { return (DateTime.UtcNow - new DateTime(1970, 1, 1, 0, 0, 0, DateTimeKind.Utc)).TotalSeconds; }
     public static bool Active(Dictionary<string, object> m) { return Maintenant() < Nombre(m, "fin"); }
     // Apres l'heure de fin, OpenCode reste retenu jusqu'au clic sur « Arreter » : il accepterait tout, meme « git push ».
@@ -1959,46 +2114,46 @@ public static class Remplacant {
         return l;
     }
 }
-public class FenetreRemplacant : FenetreRonde {
-    TextBox projet, note; Pastille duree, fichiers, ok, stop, defaire; Label etat; readonly string python; int heures = 2; bool modifier;
-    TextBox Champ(int y, int h) { TextBox t = new TextBox(); t.BorderStyle = BorderStyle.FixedSingle; t.BackColor = Ui.Champ; t.ForeColor = Ui.Texte; t.Font = Police.F(10.5f); t.Location = new Point(26, y); t.Size = new Size(568, h); Controls.Add(t); return t; }
-    Pastille Bouton(string texte, int x, int y, int l, Action clic) { Pastille p = new Pastille(); p.Text = texte; p.Size = new Size(l, 36); p.Location = new Point(x, y); p.Cursor = Cursors.Hand; p.Font = Police.Moyen(9.5f); p.Click += delegate { clic(); }; Controls.Add(p); return p; }
+public class FenetreRemplacant : FenetrePro {
+    static readonly int[] Heures = { 1, 2, 4, 8, 12 };
+    TextBox projet, note; Segments duree, fichiers; Pastille ok, stop, defaire; Label etat; public string Lance; readonly string python; int heures { get { return Heures[duree.Choix]; } } bool modifier { get { return fichiers.Choix == 1; } }
     public FenetreRemplacant(Form parent, string py) {
-        python = py; Size = new Size(620, 652); Rectangle wa = Screen.FromControl(parent).WorkingArea;
-        Location = new Point(parent.Left + (parent.Width - Width) / 2, Math.Max(wa.Y + 10, Math.Min(parent.Bottom + 10, wa.Bottom - Height - 10))); Text = "SpeakAct : me remplacer dans Claude Code et OpenCode";
-        Ui.Etiq(this, "Me remplacer dans Claude Code et OpenCode", 26, 20, Police.Gras(14), Ui.Texte); BoutonFermer();
-        Ui.Etiq(this, "Le projet", 26, 62, Police.Moyen(9.5f), Ui.Gris); projet = Champ(84, 28); projet.Width = 450;
-        Bouton("Choisir…", 486, 80, 108, delegate { using (FolderBrowserDialog d = new FolderBrowserDialog()) { d.SelectedPath = projet.Text; if (d.ShowDialog(this) == DialogResult.OK) projet.Text = d.SelectedPath; } });
+        python = py; Size = new Size(720, 790); Rectangle wa = Screen.FromControl(parent).WorkingArea; Text = "SpeakAct : me remplacer dans Claude Code et OpenCode";
+        Location = new Point(Math.Max(wa.X + 10, parent.Left + (parent.Width - Width) / 2), Math.Max(wa.Y + 10, Math.Min(parent.Bottom + 10, wa.Bottom - Height - 10)));
+        Entete("Me remplacer dans Claude Code et OpenCode", "Ton agent pose une question ? SpeakAct répond selon ta mission.");
+        Carte("Le projet", "\uE8B7", 24, 82, 672, 136); projet = Champ(40, 120, 524, 38); projet.AccessibleName = "Le projet";
+        Bouton("Choisir…", 576, 121, 104, delegate { using (FolderBrowserDialog d = new FolderBrowserDialog()) { d.SelectedPath = projet.Text; if (d.ShowDialog(this) == DialogResult.OK) projet.Text = d.SelectedPath; } });
         List<string> recents = Remplacant.ProjetsRecents();
-        int x = 26; foreach (string p in recents) {
+        int x = 40; foreach (string p in recents) {
             string chemin = p, nom = Path.GetFileName(p);   // deux projets du meme nom : on ajoute le dossier qui les contient
             nom = Memoire.Court(nom, 22) + (recents.FindAll(q => string.Equals(Path.GetFileName(q), nom, StringComparison.OrdinalIgnoreCase)).Count > 1 ? " (" + Memoire.Court(Path.GetFileName(Path.GetDirectoryName(p)), 12) + ")" : "");
-            int large = TextRenderer.MeasureText(nom, Police.Moyen(9.5f)).Width + 26; if (x + large > 594) continue;
-            Pastille b = Bouton(nom, x, 120, large, delegate { projet.Text = chemin; }); b.Height = 32; b.AccessibleName = "Projet récent : " + p; x += large + 8;
+            int large = TextRenderer.MeasureText(nom, Police.Moyen(9f)).Width + 22; if (x + large > 680) continue;
+            Pastille b = Bouton(nom, x, 170, large, delegate { projet.Text = chemin; }); b.Font = Police.Moyen(9f); b.Height = 30; b.AccessibleName = "Projet récent : " + p; x += large + 8;
         }
-        Ui.Etiq(this, "Ta mission : le but, et comment choisir quand l'agent hésite", 26, 166, Police.Moyen(9.5f), Ui.Gris); note = Champ(188, 122); note.Multiline = true; note.ScrollBars = ScrollBars.Vertical; note.AcceptsReturn = true;
-        Bouton("Remettre la mission type", 414, 159, 180, delegate { note.Text = Remplacant.MissionType(); }).Height = 26;
-        duree = Bouton("", 26, 324, 150, delegate { heures = heures == 1 ? 2 : heures == 2 ? 4 : heures == 4 ? 8 : heures == 8 ? 12 : 1; Maj(); });
-        fichiers = Bouton("", 186, 324, 408, delegate { modifier = !modifier; Maj(); });
-        Ui.Paragraphe(this, "SpeakAct répond selon ta mission, avec ton abonnement Claude (OpenRouter en secours). Dans le projet, il accepte les tests, la compilation, les commits locaux, les installations, et les suppressions après une copie. Pousser, publier, payer, les accès et tout le reste t'attendent. Si Claude attendait, il continue dans une nouvelle fenêtre. Relance OpenCode après l'activation.", 26, 370, 568, Police.F(9.5f), Ui.Gris);
-        ok = Bouton("Activer", 444, 450, 150, Activer); ok.Remplissage = Color.FromArgb(92, 72, 230); ok.Contour = Color.FromArgb(130, 108, 255); ok.Survol = Color.FromArgb(112, 92, 250);
-        stop = Bouton("Arrêter", 324, 450, 110, Arreter); defaire = Bouton("Annuler la suppression", 26, 450, 220, Defaire);
-        etat = Ui.Etiq(this, "", 26, 496, Police.F(9.5f), Ui.Texte); etat.AutoSize = false; etat.Size = new Size(568, 102); etat.UseMnemonic = false;
-        Bouton("Mon téléphone (Telegram)…", 26, 604, 230, delegate { using (FenetreTelegram f = new FenetreTelegram(this, python)) f.ShowDialog(this); });
-        Bouton("Trading…", 266, 604, 120, delegate { using (FenetreBourse f = new FenetreBourse(this, python)) f.ShowDialog(this); });
-        note.Text = Remplacant.MissionType(); List<Dictionary<string, object>> l = Remplacant.Missions(); if (l.Count > 0) { projet.Text = (string)l[0]["projet"]; note.Text = ((string)l[0]["note"]).Replace("\r", "").Replace("\n", "\r\n"); modifier = Equals(l[0]["modifier"], true); }
-        KeyPreview = true; KeyDown += (s, e) => { if (e.KeyCode == Keys.Escape) Close(); }; Maj();
+        Carte("Ta mission : le but, et comment choisir quand l'agent hésite", "\uE70F", 24, 230, 672, 206); note = Champ(40, 274, 640, 146); note.AcceptsReturn = true; note.AccessibleName = "Ta mission";
+        Pastille type = Bouton("Remettre la mission type", 500, 239, 180, delegate { note.Text = Remplacant.MissionType(); }); type.Height = 28; type.Font = Police.Moyen(9f);
+        Carte("Pendant combien de temps", "\uE916", 24, 448, 330, 86); duree = new Segments("Pendant combien de temps", new string[] { "1 h", "2 h", "4 h", "8 h", "12 h" }, 40, 484, 298); duree.Choix = 1; Controls.Add(duree);
+        Carte("Modifier les fichiers du projet", "\uE8A5", 366, 448, 330, 86); fichiers = new Segments("Modifier les fichiers du projet", new string[] { "M'attendre", "Accepter" }, 382, 484, 298); Controls.Add(fichiers);
+        Carte("Il accepte seul", "\uE73E", 24, 546, 330, 88); Ui.Paragraphe(this, "Tests, compilation, commits sur ce PC, installations, suppressions après une copie.", 40, 582, 300, Police.F(9.5f), Ui.Gris);
+        Carte("Il t'attend toujours", "\uE72E", 366, 546, 330, 88); Ui.Paragraphe(this, "Pousser, publier, envoyer, payer, changer un accès, et tout le reste.", 382, 582, 300, Police.F(9.5f), Ui.Gris);
+        Carte(null, null, 24, 646, 672, 80); etat = Ui.Etiq(this, "", 40, 654, Police.F(9.5f), Ui.Texte); etat.AutoSize = false; etat.Size = new Size(640, 66); etat.TextAlign = ContentAlignment.MiddleLeft; etat.UseMnemonic = false;
+        Bouton("Mon téléphone", "\uE8EA", 24, 738, 156, delegate { using (FenetreTelegram f = new FenetreTelegram(this, python)) f.ShowDialog(this); });
+        Bouton("Trading", "\uE9D2", 190, 738, 112, delegate { using (FenetreBourse f = new FenetreBourse(this, python)) f.ShowDialog(this); });
+        defaire = Bouton("Annuler la suppression", "\uE7A7", 312, 738, 192, Defaire);
+        stop = Bouton("Arrêter", "\uE71A", 514, 738, 84, Arreter); stop.Glyphe = null; ok = Bouton("Activer", 608, 738, 88, Activer); Plein(ok, true);
+        note.Text = Remplacant.MissionType(); List<Dictionary<string, object>> l = Remplacant.Missions(); if (l.Count > 0) { projet.Text = (string)l[0]["projet"]; note.Text = Remplacant.MissionGardee((string)l[0]["note"]); if (Equals(l[0]["modifier"], true)) fichiers.Choix = 1; }
+        note.Select(0, 0); KeyPreview = true; KeyDown += (s, e) => { if (e.KeyCode == Keys.Escape) Close(); }; Maj();
     }
     void Maj() {
-        duree.Text = "Pendant " + heures + " h"; fichiers.Text = modifier ? "Il peut accepter les modifications de fichiers du projet" : "Les modifications de fichiers m'attendent"; duree.Invalidate(); fichiers.Invalidate();
         StringBuilder b = new StringBuilder(); int n = 0;
         bool branche = false;
         foreach (Dictionary<string, object> m in Remplacant.Missions()) if (Remplacant.Branchee(m)) { branche = true; if (!Remplacant.Active(m)) b.AppendLine("Fini sur " + Path.GetFileName((string)m["projet"]) + " : clique sur Arrêter pour reprendre la main"); else b.AppendLine("Actif sur " + Path.GetFileName((string)m["projet"]) + " jusqu'à " + new DateTime(1970, 1, 1, 0, 0, 0, DateTimeKind.Utc).AddSeconds(Remplacant.Nombre(m, "fin")).ToLocalTime().ToString("HH:mm")); n++; }
-        double x; List<string[]> j = Remplacant.Nouvelles(Remplacant.Maintenant() - 86400, out x); j.Reverse(); foreach (string[] e in j) { if (n++ > 4) break; b.AppendLine(e[0] + "  " + e[1] + " : " + Memoire.Court(e[2], 76)); }
+        double x; List<string[]> j = Remplacant.Nouvelles(Remplacant.Maintenant() - 86400, out x); j.Reverse(); foreach (string[] e in j) { if (n++ > 2) break; b.AppendLine(e[0] + "  " + e[1] + " : " + Memoire.Court(e[2], 76)); }
+        if (n == 0) b.Append("Prêt. Choisis le projet, puis Activer. Si Claude attendait déjà, il continue dans une nouvelle fenêtre.");
         defaire.Visible = Annulable() != null;
         etat.Text = b.ToString(); stop.Visible = branche;
     }
-    void Activer() { string r; try { r = Remplacant.Lancer(python, "activer \"" + projet.Text.Trim().TrimEnd('\\') + "\" " + heures + (modifier ? " --modifier" : ""), note.Text); } catch (Exception e) { r = e.Message; } Maj(); if (r == "ok") r = "Activé. " + Remplacant.Reprendre(python, projet.Text.Trim().TrimEnd('\\'), ""); etat.Text = r; }
+    void Activer() { string r; try { r = Remplacant.Lancer(python, "activer \"" + projet.Text.Trim().TrimEnd('\\') + "\" " + heures + (modifier ? " --modifier" : ""), note.Text); } catch (Exception e) { r = e.Message; } Maj(); if (r == "ok") { Lance = Remplacant.Reprendre(python, projet.Text.Trim().TrimEnd('\\'), ""); Close(); return; } etat.Text = r; }
     string Annulable() { foreach (Dictionary<string, object> m in Remplacant.Missions()) { object v; if (m.TryGetValue("annulable", out v) && v is string && Directory.Exists(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "SpeakAct\\autopilot-backups", (string)v))) return (string)v; } return null; }
     void Defaire() { string c = Annulable(), r; if (c == null) return; try { r = Remplacant.Lancer(python, "annuler " + c, ""); } catch (Exception e) { r = e.Message; } etat.Text = r == "ok" ? "Les fichiers supprimés sont remis à leur place." : r; }
     void Arreter() { foreach (Dictionary<string, object> m in Remplacant.Missions()) if (Remplacant.Branchee(m)) try { Remplacant.Lancer(python, "arreter \"" + m["projet"] + "\"", ""); } catch { } Maj(); }
@@ -2010,13 +2165,14 @@ public static class Bourse {
         + @"(?:analyse[rsz]?|explique|guide|regarde|étudie|achète[sz]?|acheter|buy|long|vends|vendre|sell|shorte?r?|surveille[rsz]?|n'achète|ne vends)\b.*\b(?:" + Marches + @"|marchés? crypto)\b"
         + @"|(?:ferme|fermer|clôture[rz]?|coupe|close)\b.*\b(?:trade|position)s?\b"
         + @"|(?:trouve|cherche|propose|prends|fais|place|passe|donne|montre|surveille|arrête|stoppe)\b.*\b(?:trades?|marchés?|trading|trader)\b"
+        + @"|(?:analy[sz]e|explain|look at|check|watch|guide me (?:on|through))\b.*\b(?:" + Marches + @"|crypto markets?)\b|(?:find|show|give|suggest|prepare|make|take|stop|start)\b.*\b(?:trades?|trading|watching(?: the)?(?: crypto)? markets?)\b|watch (?:the )?(?:crypto )?markets?\b|trade for me\b"
         + @"|trade\b.*\bmoi\b|(?:fais|donne|montre)\b.*\bbilan\b.*\btrad)", RegexOptions.IgnoreCase);
     // Un autre site est nomme : ce n'est pas pour nous.
-    static readonly Regex Ailleurs = new Regex(@"\b(?:tradingview|tradovate|topstep|binance|coinbase|kraken|youtube|google|vidéo|article|onglet|fichier)\b", RegexOptions.IgnoreCase);
+    static readonly Regex Ailleurs = new Regex(@"\b(?:tradingview|tradovate|topstep|binance|coinbase|kraken|youtube|google|vidéo|videos?|article|onglet|tab|fichier|file|folder)\b", RegexOptions.IgnoreCase);
     // Dit seul : « Bitcoin », « trade », « surveille », « bilan », « trading ».
-    public static readonly Regex Court = new Regex(@"^\W*(?:" + Marches + @"|(?:un |mes )?trades?|trading|surveille|bilan)\W*$", RegexOptions.IgnoreCase);
+    public static readonly Regex Court = new Regex(@"^\W*(?:" + Marches + @"|(?:un |mes )?trades?|a trade|trading|surveille|watch|bilan|(?:my )?results)\W*$", RegexOptions.IgnoreCase);
     public static bool EstPour(string t) { return !Ailleurs.IsMatch(t ?? "") && (Verbe.IsMatch(t ?? "") || Court.IsMatch(t ?? "")); }
-    public static bool EstReglage(string t) { return Regex.IsMatch(t ?? "", @"^\W*trading\W*$", RegexOptions.IgnoreCase) || Regex.IsMatch(t ?? "", @"^\W*(?:speakact[\s,]+)?(?:règle|ouvre|configure|relie|montre)[sz]?\s+(?:moi\s+)?(?:le |mon |mes )?(?:trading|comptes? blofin|blofin)\W*$", RegexOptions.IgnoreCase); }
+    public static bool EstReglage(string t) { return Regex.IsMatch(t ?? "", @"^\W*trading\W*$", RegexOptions.IgnoreCase) || Regex.IsMatch(t ?? "", @"^\W*(?:speakact[\s,]+)?(?:règle|ouvre|configure|relie|montre|set up|open|connect|show)[sz]?\s+(?:moi\s+)?(?:le |mon |mes |my |the )?(?:trading|comptes? blofin|blofin(?: account)?)\W*$", RegexOptions.IgnoreCase); }
     public static string Script { get { return Path.Combine(Path.GetDirectoryName(Remplacant.Script), "bourse.py"); } }
     public static Dictionary<string, object> Demander(string python, string arguments, string entree) {
         try { return (Dictionary<string, object>)new JavaScriptSerializer().DeserializeObject(Remplacant.Lancer(python, Script, arguments, entree)); }
@@ -2030,28 +2186,27 @@ public static class Bourse {
         string page = Path.Combine(Dossier, @"graphique\graphique.html"); if (!File.Exists(page)) return;
         string edge = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86), @"Microsoft\Edge\Application\msedge.exe");
         ProcessStartInfo i = File.Exists(edge) ? new ProcessStartInfo(edge, "--app=\"" + new Uri(page).AbsoluteUri + "\"") : new ProcessStartInfo(page); i.UseShellExecute = true; Process.Start(i);
+        new Thread(() => { for (int k = 0; k < 50; k++) { Thread.Sleep(200); foreach (string n in new string[] { "SpeakAct: the market", "SpeakAct : le marché" }) { IntPtr h = FindWindow("Chrome_WidgetWin_1", n); if (h != IntPtr.Zero) { ShowWindow(h, 3); return; } } } }) { IsBackground = true }.Start();   // en grand : tout doit se lire
     }
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern IntPtr FindWindow(string classe, string titre);
+    [DllImport("user32.dll")] static extern bool ShowWindow(IntPtr h, int n);
 }
-public class FenetreBourse : FenetreRonde {
-    readonly TextBox[] champs = new TextBox[3]; Label etat; Pastille demo, reel, relier, oublier, veille; readonly string python; string choix = "demo"; Dictionary<string, object> vu = new Dictionary<string, object>();
-    Pastille Bouton(string texte, int x, int y, int l, Action clic) { Pastille p = new Pastille(); p.Text = texte; p.Size = new Size(l, 36); p.Location = new Point(x, y); p.Cursor = Cursors.Hand; p.Font = Police.Moyen(9.5f); p.Click += delegate { clic(); }; Controls.Add(p); return p; }
-    static void Plein(Pastille p, bool oui) { p.Remplissage = oui ? Color.FromArgb(92, 72, 230) : new Pastille().Remplissage; p.Contour = oui ? Color.FromArgb(130, 108, 255) : new Pastille().Contour; p.Invalidate(); }
+public class FenetreBourse : FenetrePro {
+    readonly TextBox[] champs = new TextBox[3]; Label etat; Segments compte, garde; Pastille relier, oublier; readonly string python; string choix = "demo"; Dictionary<string, object> vu = new Dictionary<string, object>();
+    void Chiffre(string n, string mots, int x) { Carte(null, null, x, 82, 192, 78); Ui.Etiq(this, n, x + 14, 90, Police.Gras(17), Ui.Violet); Ui.Paragraphe(this, mots, x + 15, 122, 172, Police.F(9f), Ui.Gris); }
     public FenetreBourse(Form parent, string py) {
-        python = py; Size = new Size(560, 590); Rectangle wa = Screen.PrimaryScreen.WorkingArea; Location = new Point(wa.X + (wa.Width - Width) / 2, wa.Y + (wa.Height - Height) / 2); Text = "SpeakAct : trading";
-        Ui.Etiq(this, "Trading avec BloFin", 26, 20, Police.Gras(14), Ui.Texte); BoutonFermer();
-        Ui.Paragraphe(this, "Chaque ordre t'attend : seule la touche Entrée l'envoie. SpeakAct risque au plus 0,5 % du compte par trade et s'arrête à 2 % de perte par jour. Il peut perdre : ne mets que l'argent dont tu peux te passer.", 26, 58, 508, Police.F(9.5f), Ui.Gris);
-        demo = Bouton("Argent fictif", 26, 132, 250, delegate { Choisir("demo"); }); reel = Bouton("Vrai argent", 284, 132, 250, delegate { Choisir("reel"); });
+        python = py; Size = new Size(648, 700); Rectangle wa = Screen.PrimaryScreen.WorkingArea; Location = new Point(wa.X + (wa.Width - Width) / 2, wa.Y + (wa.Height - Height) / 2); Text = "SpeakAct : trading";
+        Entete("Trading avec BloFin", "Il prépare et explique. Toi seul décides, avec la touche Entrée.");
+        Chiffre(Langue.Code == "fr" ? "0,5 %" : "0.5%", "du compte risqué, au plus, par trade", 24); Chiffre(Langue.Code == "fr" ? "2 %" : "2%", "de perte dans la journée : il arrête", 228); Chiffre(Langue.Code == "fr" ? "Entrée" : "Enter", "la seule façon d'envoyer un ordre", 432);
+        Carte("Le compte", "\uE8D7", 24, 172, 600, 348); compte = new Segments("Le compte", new string[] { "Argent fictif", "Vrai argent" }, 40, 210, 568); compte.Change += delegate { Choisir(compte.Choix == 1 ? "reel" : "demo"); }; Controls.Add(compte);
         string[] noms = { "Clé (API key)", "Secret (Secret key)", "Phrase secrète (Passphrase)" };
-        for (int i = 0; i < 3; i++) {
-            Ui.Etiq(this, noms[i], 26, 184 + 58 * i, Police.Moyen(9.5f), Ui.Gris);
-            TextBox t = new TextBox(); t.UseSystemPasswordChar = true; t.AccessibleName = noms[i]; t.BorderStyle = BorderStyle.FixedSingle; t.BackColor = Ui.Champ; t.ForeColor = Ui.Texte; t.Font = Police.F(10.5f); t.Location = new Point(26, 206 + 58 * i); t.Size = new Size(508, 28); Controls.Add(t); champs[i] = t;
-        }
-        Ui.Paragraphe(this, "Sur BloFin, crée la clé avec « Read » et « Trade ». Ne coche jamais « Transfer ».", 26, 362, 508, Police.F(9.5f), Ui.Texte);
-        Bouton("Ouvrir BloFin", 26, 396, 130, delegate { ProcessStartInfo i = new ProcessStartInfo("https://blofin.com/account/apis"); i.UseShellExecute = true; Process.Start(i); });
-        oublier = Bouton("Oublier la clé", 166, 396, 130, delegate { EnFond("oublier " + choix, ""); });
-        relier = Bouton("Relier", 414, 396, 120, Relier); Plein(relier, true);
-        veille = Bouton("", 26, 446, 508, delegate { EnFond("veille " + (Bourse.Vrai(vu, "veille") ? "non" : "oui"), ""); });
-        etat = Ui.Etiq(this, "", 26, 496, Police.F(9.5f), Ui.Texte); etat.AutoSize = false; etat.Size = new Size(508, 76); etat.UseMnemonic = false;
+        for (int i = 0; i < 3; i++) { Ui.Etiq(this, noms[i], 40, 268 + 52 * i, Police.Moyen(9.5f), Ui.Gris); champs[i] = Champ(236, 260 + 52 * i, 372, 38); champs[i].UseSystemPasswordChar = true; champs[i].AccessibleName = noms[i]; }
+        Ui.Paragraphe(this, "Sur BloFin, crée la clé avec « Read » et « Trade ». Ne coche jamais « Transfer ».", 40, 420, 568, Police.F(9.5f), Ui.Texte);
+        Bouton("Ouvrir BloFin", "\uE774", 40, 468, 150, delegate { ProcessStartInfo i = new ProcessStartInfo("https://blofin.com/account/apis"); i.UseShellExecute = true; Process.Start(i); });
+        oublier = Bouton("Oublier la clé", 200, 468, 130, delegate { EnFond("oublier " + choix, ""); });
+        relier = Bouton("Relier", "\uE71B", 488, 468, 120, Relier); Plein(relier, true);
+        Carte("Surveiller le marché et me proposer des trades", "\uE7B3", 24, 532, 600, 60); garde = new Segments("Surveiller le marché et me proposer des trades", new string[] { "Non", "Oui" }, 478, 544, 130); garde.Change += delegate { EnFond("veille " + (garde.Choix == 1 ? "oui" : "non"), ""); }; Controls.Add(garde);
+        Carte(null, null, 24, 604, 600, 72); etat = Ui.Etiq(this, "", 40, 613, Police.F(9.5f), Ui.Texte); etat.AutoSize = false; etat.Size = new Size(568, 56); etat.TextAlign = ContentAlignment.MiddleLeft; etat.UseMnemonic = false;
         KeyPreview = true; KeyDown += (s, e) => { if (e.KeyCode == Keys.Escape) Close(); }; Maj(vu); Shown += delegate { EnFond("etat", ""); };
     }
     void Choisir(string c) { choix = c; if (Bourse.Vrai(vu, c)) EnFond("compte " + c, ""); else Maj(vu); }
@@ -2066,30 +2221,30 @@ public class FenetreBourse : FenetreRonde {
         });
     }
     void Maj(Dictionary<string, object> r) {
-        vu = r; bool lie = Bourse.Vrai(r, choix); Plein(demo, choix != "reel"); Plein(reel, choix == "reel"); oublier.Visible = lie; veille.Visible = lie;
-        veille.Text = Bourse.Vrai(r, "veille") ? "Il surveille le marché et te propose des trades : arrêter" : "Surveiller le marché et me proposer des trades"; veille.Invalidate();
+        vu = r; bool lie = Bourse.Vrai(r, choix); compte.Choix = choix == "reel" ? 1 : 0; oublier.Visible = lie; garde.Enabled = lie; garde.Choix = Bourse.Vrai(r, "veille") ? 1 : 0;
         etat.Text = (lie ? "Compte " + (choix == "reel" ? "réel" : "de démonstration") + " relié. " + Bourse.Texte(r, "texte") : "Ce compte n'est pas encore relié.") + (choix == "reel" ? " Avec ce choix, les ordres utilisent ton vrai argent." : "");
     }
 }
-public class FenetreTelegram : FenetreRonde {
+public class FenetreTelegram : FenetrePro {
     TextBox cle, code; Label etat; Pastille relier, essayer, oublier, allumer; readonly string python; public bool Allumer;
-    Pastille Bouton(string texte, int x, int y, int l, Action clic) { Pastille p = new Pastille(); p.Text = texte; p.Size = new Size(l, 36); p.Location = new Point(x, y); p.Cursor = Cursors.Hand; p.Font = Police.Moyen(9.5f); p.Click += delegate { clic(); }; Controls.Add(p); return p; }
     public FenetreTelegram(Form parent, string py) {
-        python = py; Size = new Size(540, 640); Location = Ui.SousOuCentre(this, parent); Text = "SpeakAct : mon téléphone";
-        Ui.Etiq(this, "Mon téléphone", 26, 20, Police.Gras(14), Ui.Texte); BoutonFermer();
-        Ui.Paragraphe(this, "Parle à SpeakAct depuis Telegram, il agit sur ce PC. Il t'écrit aussi quand ton agent t'attend ou a fini. Tes messages et ses réponses passent par Telegram ; ta voix est comprise sur ce PC. Envoyer, payer ou supprimer se décide toujours ici.", 26, 60, 488, Police.F(9.5f), Ui.Gris);
-        Ui.Paragraphe(this, "1. Ouvre BotFather et envoie /newbot. Choisis un nom, puis un nom qui finit par « bot ».\n2. Il te donne une clé. Copie-la et colle-la ici.\n3. Clique sur Relier, puis sur Démarrer dans Telegram.", 26, 142, 488, Police.F(10f), Ui.Texte);
-        cle = new TextBox(); cle.UseSystemPasswordChar = true; cle.BorderStyle = BorderStyle.FixedSingle; cle.BackColor = Ui.Champ; cle.ForeColor = Ui.Texte; cle.Font = Police.F(10.5f); cle.Location = new Point(26, 250); cle.Size = new Size(488, 28); Controls.Add(cle);
-        Bouton("Ouvrir BotFather", 26, 294, 150, delegate { Ouvrir("https://t.me/BotFather"); });
-        relier = Bouton("Relier", 414, 294, 100, Relier); relier.Remplissage = Color.FromArgb(92, 72, 230); relier.Contour = Color.FromArgb(130, 108, 255); relier.Survol = Color.FromArgb(112, 92, 250);
-        essayer = Bouton("Essayer", 186, 294, 100, delegate { EnFond("essayer", "", r => Dire(r == "ok" ? "Message envoyé : regarde ton téléphone." : r)); });
-        oublier = Bouton("Oublier", 296, 294, 100, delegate { EnFond("oublier", "", r => Maj()); });
-        etat = Ui.Etiq(this, "", 26, 346, Police.F(9.5f), Ui.Texte); etat.AutoSize = false; etat.Size = new Size(488, 56); etat.UseMnemonic = false;
-        Ui.Etiq(this, "Me parler depuis le téléphone", 26, 414, Police.Demi(12), Ui.Texte);
-        Ui.Paragraphe(this, "Choisis un code de 4 à 8 chiffres. SpeakAct le demande dans Telegram avant d'obéir : ainsi, quelqu'un qui prend ton téléphone ne commande pas ton PC. Ne reprends pas le code de ta carte.", 26, 444, 488, Police.F(9.5f), Ui.Gris);
-        code = new TextBox(); code.UseSystemPasswordChar = true; code.MaxLength = 8; code.AccessibleName = "Code du téléphone"; code.BorderStyle = BorderStyle.FixedSingle; code.BackColor = Ui.Champ; code.ForeColor = Ui.Texte; code.Font = Police.F(13f); code.Location = new Point(26, 522); code.Size = new Size(150, 32); Controls.Add(code);
-        allumer = Bouton("Écouter mon téléphone", 304, 520, 210, Ouvrir); allumer.Remplissage = Color.FromArgb(92, 72, 230); allumer.Contour = Color.FromArgb(130, 108, 255); allumer.Survol = Color.FromArgb(112, 92, 250);
-        Ui.Etiq(this, "Ensuite, une touche suffit : " + Raccourcis.Nom(Raccourcis.Lire()["telephone"]) + ".", 26, 578, Police.F(9.5f), Ui.Gris);
+        python = py; Size = new Size(648, 648); Location = Ui.SousOuCentre(this, parent); Text = "SpeakAct : mon téléphone";
+        Entete("Mon téléphone", "Parle à ton PC depuis Telegram, où que tu sois.");
+        Carte("1. Relier ton Telegram", "\uE71B", 24, 82, 600, 250);
+        Ui.Paragraphe(this, "1. Ouvre BotFather et envoie /newbot. Choisis un nom, puis un nom qui finit par « bot ».\n2. Il te donne une clé. Copie-la et colle-la ici.\n3. Clique sur Relier, puis sur Démarrer dans Telegram.", 40, 120, 568, Police.F(10f), Ui.Texte);
+        cle = Champ(40, 184, 568, 38); cle.UseSystemPasswordChar = true; cle.AccessibleName = "La clé du bot";
+        Bouton("Ouvrir BotFather", "\uE774", 40, 234, 176, delegate { Ouvrir("https://t.me/BotFather"); });
+        essayer = Bouton("Essayer", 226, 234, 92, delegate { EnFond("essayer", "", r => Dire(r == "ok" ? "Message envoyé : regarde ton téléphone." : r)); });
+        oublier = Bouton("Oublier", 328, 234, 92, delegate { EnFond("oublier", "", r => Maj()); });
+        relier = Bouton("Relier", "\uE71B", 488, 234, 120, Relier); Plein(relier, true);
+        etat = Ui.Etiq(this, "", 40, 282, Police.F(9.5f), Ui.Violet); etat.AutoSize = false; etat.Size = new Size(568, 48); etat.UseMnemonic = false;
+        Carte("2. Commander le PC avec un code", "\uE72E", 24, 344, 600, 152);
+        Ui.Paragraphe(this, "Choisis un code de 4 à 8 chiffres. SpeakAct le demande dans Telegram avant d'obéir : ainsi, quelqu'un qui prend ton téléphone ne commande pas ton PC. Ne reprends pas le code de ta carte.", 40, 380, 568, Police.F(9.5f), Ui.Gris);
+        code = Champ(40, 438, 160, 42); code.UseSystemPasswordChar = true; code.MaxLength = 8; code.AccessibleName = "Code du téléphone"; code.Font = Police.F(13f); code.Top = 438 + (42 - code.Height) / 2;
+        allumer = Bouton("Écouter mon téléphone", "\uE720", 372, 441, 236, Ouvrir); Plein(allumer, true);
+        Carte("Ce qui reste sur ce PC", "\uEA18", 24, 508, 600, 116);
+        Ui.Paragraphe(this, "Tes messages et ses réponses passent par Telegram ; ta voix est comprise sur ce PC. Envoyer, payer ou supprimer se décide toujours ici.", 40, 544, 568, Police.F(9.5f), Ui.Gris);
+        Ui.Etiq(this, "Ensuite, une touche suffit : " + Raccourcis.Nom(Raccourcis.Lire()["telephone"]) + ".", 40, 592, Police.Moyen(9.5f), Ui.Texte);
         KeyPreview = true; KeyDown += (s, e) => { if (e.KeyCode == Keys.Escape) Close(); }; Shown += delegate { Maj(); };
     }
     // Le code ne sert qu'une fois ici : seule son empreinte est gardee, chiffree par Windows. Vide : celui d'avant.
@@ -2182,7 +2337,7 @@ public static class Paroles {
     static readonly Regex Liant = new Regex(@"^(?:(?:et|puis|ensuite|après|alors|maintenant|d'accord|ok|okay|attends|en fait|plutôt|non|no|now|then|and|also|actually|wait|please)[\s,]+)*", O);
     static readonly Regex Ordre = new Regex(@"^(?:ouvre[sz]?|ouvrir|va|vas|allez|clique[sz]?|cherche[sz]?|chercher|écri[st]|écrire|écrivez|tape[sz]?|ferme[sz]?|lance[sz]?|mets|met|mettez|montre[sz]?|explique|trouve|copie|colle|descends|monte|défile|reviens|retourne|sélectionne|supprime|envoie|crée|fais|joue|télécharge|réponds|enregistre|traduis|résume|lis|remplis|ajoute|change|remplace|continue|recommence|reprends|regarde|utilise|choisis|active|désactive|baisse|augmente|coupe|renomme|déplace|dessine|entoure|efface|analyse|calcule|achète[sz]?|vends|surveille|organise|trie|prépare|publie|poste|vérifie|corrige|teste|installe|imprime|partage|commence|passe|arrête|stoppe|éteins|allume|agrandis|réduis|zoome|coche|décoche|appuie|glisse|compare|modifie|améliore|génère|c'est quoi|qu'est-ce que c'est|à quoi sert|"
         + @"open|go|click|search|find|write|type|close|launch|start|put|show|explain|copy|paste|scroll|select|delete|send|create|make|play|download|reply|save|translate|summarize|read|fill|add|change|replace|continue|use|choose|turn|rename|move|draw|circle|erase|look|analyze|buy|sell|check|fix|stop|pause|print|share|install|compare|edit)\b", O);
-    static readonly Regex Mot = new Regex(@"^(?:(?:mode )?(?:robot|montage|trading|remplaçant)|mode (?:normal|général)|(?:mon |le )?(?:téléphone|phone)|(?:mes |les )?raccourcis|shortcuts|aide|commandes|help|continue)$", O);   // un seul mot suffit
+    static readonly Regex Mot = new Regex(@"^(?:(?:mode )?(?:robot|montage|trading|remplaçant)|mode (?:normal|général)|(?:mon |le |my )?(?:téléphone|phone)|(?:mes |les )?raccourcis|(?:my )?shortcuts|stand in for me|aide|commandes|help|continue)$", O);   // un seul mot suffit
     static readonly Regex Demande = new Regex(@"\b(?:peux-tu|tu peux|pourrais-tu|tu pourrais|est-ce que tu peux|je veux que tu|je voudrais que tu|j'aimerais que tu|can you|could you|i want you to|i'd like you to)\b", O);
 
     static readonly Regex Question = new Regex(@"^(?:quel(?:le)?s?|qui|où|quand|comment|pourquoi|combien|est-ce que|c'est quoi|qu'est-ce que|what|which|who|where|when|how|why)\b", O);
@@ -2411,26 +2566,23 @@ public static class Veilleur {
     }
 }
 // L'ecran des raccourcis : on clique sur une touche, on appuie sur la nouvelle.
-public class FenetreRaccourcis : FenetreRonde {
+public class FenetreRaccourcis : FenetrePro {
     readonly Dictionary<string, string> d = Raccourcis.Lire(); readonly Dictionary<string, Pastille> boutons = new Dictionary<string, Pastille>(); Label etat; string attend; uint vus; readonly Touches vives; readonly string exe, script;
-    Pastille Bouton(string texte, int x, int y, int l, Action clic) { Pastille p = new Pastille(); p.Text = texte; p.Size = new Size(l, 36); p.Location = new Point(x, y); p.Cursor = Cursors.Hand; p.Font = Police.Moyen(9.5f); p.Click += delegate { clic(); }; Controls.Add(p); return p; }
-    static void Plein(Pastille p, bool oui) { p.Remplissage = oui ? Color.FromArgb(92, 72, 230) : Ui.Voile; p.Contour = oui ? Color.FromArgb(130, 108, 255) : Ui.VoileBord; p.Invalidate(); }
     // vives : les touches en service, retirees le temps du choix (sinon Ctrl+1 lancerait le montage au lieu d'etre choisi).
     public FenetreRaccourcis(Form parent, Touches vives, string exe, string script) {
-        this.vives = vives; this.exe = exe; this.script = script; Text = "SpeakAct : raccourcis"; Size = new Size(620, 236 + 58 * Raccourcis.Ids.Length); Location = Ui.SousOuCentre(this, parent);
-        Ui.Etiq(this, "Tes raccourcis", 26, 20, Police.Gras(16), Ui.Texte); BoutonFermer();
-        Ui.Etiq(this, "Clique sur une touche, puis appuie sur celle que tu préfères.", 28, 56, Police.F(9.5f), Ui.Gris);
+        this.vives = vives; this.exe = exe; this.script = script; Text = "SpeakAct : raccourcis"; Size = new Size(648, 222 + 62 * Raccourcis.Ids.Length); Location = Ui.SousOuCentre(this, parent);
+        Entete("Tes raccourcis", "Clique sur une touche, puis appuie sur celle que tu préfères."); string[] dessins = { "\uE720", "\uE765", "\uE714", "\uE9D2", "\uE99A", "\uE7F4", "\uE8EA" };
         for (int i = 0; i < Raccourcis.Ids.Length; i++) {
-            string id = Raccourcis.Ids[i]; int y = 90 + 58 * i;
-            Ui.Etiq(this, Raccourcis.Noms[i], 28, y, Police.Demi(11), Ui.Texte); Ui.Etiq(this, Raccourcis.Aides[i], 28, y + 23, Police.F(9), Ui.Gris);
-            Pastille b = Bouton("", 390, y + 3, 156, () => Attendre(id)); b.AccessibleName = Raccourcis.Noms[i]; boutons[id] = b;
-            Pastille x = Bouton("×", 554, y + 3, 38, () => { Attendre(null); d[id] = ""; Garder(Raccourcis.Noms[Array.IndexOf(Raccourcis.Ids, id)] + " : plus de touche."); }); x.AccessibleName = "Retirer la touche : " + Raccourcis.Noms[i];
+            string id = Raccourcis.Ids[i]; int y = 90 + 62 * i; Carte(null, null, 24, y - 6, 600, 54);
+            Label ic = Ui.Etiq(this, dessins[i], 38, y + 9, Ui.Icones(14f), Ui.Violet); ic.UseMnemonic = false; Ui.Etiq(this, Raccourcis.Noms[i], 76, y + 1, Police.Demi(11), Ui.Texte); Ui.Etiq(this, Raccourcis.Aides[i], 76, y + 23, Police.F(9), Ui.Gris);
+            Pastille b = Bouton("", 424, y + 3, 142, () => Attendre(id)); b.AccessibleName = Raccourcis.Noms[i]; boutons[id] = b;
+            Pastille x = Bouton("×", 574, y + 3, 38, () => { Attendre(null); d[id] = ""; Garder(Raccourcis.Noms[Array.IndexOf(Raccourcis.Ids, id)] + " : plus de touche."); }); x.AccessibleName = "Retirer la touche : " + Raccourcis.Noms[i];
         }
-        int bas = 94 + 58 * Raccourcis.Ids.Length; etat = Ui.Etiq(this, "", 28, bas, Police.F(9.5f), Ui.Vert); etat.AutoSize = false; etat.Size = new Size(564, 40); etat.UseMnemonic = false;
-        Bouton("Touches de départ", 28, Height - 58, 150, () => { Attendre(null); foreach (string id in Raccourcis.Ids) d[id] = Raccourcis.Defaut(id); Garder("Touches de départ remises."); });
+        int bas = 92 + 62 * Raccourcis.Ids.Length; etat = Ui.Etiq(this, "", 28, bas, Police.F(9.5f), Ui.Vert); etat.AutoSize = false; etat.Size = new Size(564, 40); etat.UseMnemonic = false;
+        Bouton("Touches de départ", 24, Height - 60, 156, () => { Attendre(null); foreach (string id in Raccourcis.Ids) d[id] = Raccourcis.Defaut(id); Garder("Touches de départ remises."); });
         Pastille v = null, w = null; Action maj = () => { v.Text = Veilleur.Voulu ? "Marchent aussi éteint : oui" : "Marchent aussi éteint : non"; w.Text = Veilleur.AvecWindows ? "Dès l'allumage du PC : oui" : "Dès l'allumage du PC : non"; Plein(v, Veilleur.Voulu); Plein(w, Veilleur.AvecWindows); };
-        v = Bouton("", 188, Height - 58, 198, () => { Veilleur.Voulu = !Veilleur.Voulu; if (Veilleur.Voulu) Veilleur.Assurer(exe, script); else if (Veilleur.AvecWindows) Veilleur.ReglerWindows(false, exe, script); maj(); });
-        w = Bouton("", 396, Height - 58, 196, () => { try { bool oui = !Veilleur.AvecWindows; if (oui) Veilleur.Voulu = true; Veilleur.ReglerWindows(oui, exe, script); } catch { Dire("Windows a refusé ce réglage.", Ui.Orange); } maj(); });
+        v = Bouton("", 190, Height - 60, 212, () => { Veilleur.Voulu = !Veilleur.Voulu; if (Veilleur.Voulu) Veilleur.Assurer(exe, script); else if (Veilleur.AvecWindows) Veilleur.ReglerWindows(false, exe, script); maj(); });
+        w = Bouton("", 412, Height - 60, 212, () => { try { bool oui = !Veilleur.AvecWindows; if (oui) Veilleur.Voulu = true; Veilleur.ReglerWindows(oui, exe, script); } catch { Dire("Windows a refusé ce réglage.", Ui.Orange); } maj(); });
         maj(); Montrer(); KeyPreview = true;
         if (vives != null) { vives.Retirer(); FormClosed += delegate { vives.Poser(500); }; }
     }
@@ -2624,7 +2776,7 @@ public class Bouche {
     byte[] Lire(string texte) {
         string wav = Path.Combine(Path.GetTempPath(), "speakact-" + Guid.NewGuid().ToString("N") + ".wav");
         try {
-            ProcessStartInfo i = new ProcessStartInfo(python, "-I -B -X utf8 \"" + Script + "\" --paquets \"" + Path.Combine(Reglages.Dir, @"voix\paquets") + "\" --dire \"" + texte + "\" \"" + wav + "\"");
+            ProcessStartInfo i = new ProcessStartInfo(python, "-I -B -X utf8 \"" + Script + "\" --paquets \"" + Path.Combine(Reglages.Dir, @"voix\paquets") + "\" --dire \"" + texte + "\" \"" + wav + "\" --langue " + Langue.Code);
             i.UseShellExecute = false; i.CreateNoWindow = true;
             using (Process q = Process.Start(i)) { p = q; if (!q.WaitForExit(20000)) { q.Kill(); return null; } return q.ExitCode == 0 ? File.ReadAllBytes(wav) : null; }
         } catch { return null; } finally { p = null; try { File.Delete(wav); } catch { } }
@@ -2636,7 +2788,7 @@ public class Bouche {
     }
     // avant : juste avant le son. apres(vrai) : la phrase a ete dite ; apres(faux) : aucune voix. Rien si une autre phrase l'a remplacee.
     public void Dire(string texte, Action avant, Action<bool> apres) {
-        Taire(); int n = tour; string t = Propre(texte);
+        Taire(); int n = tour; string t = Propre(Langue.T(texte));
         new Thread(() => {
             byte[] son; lock (dites) dites.TryGetValue(t, out son);
             if (son == null && t.Length > 0) { son = Fabriquer(t); if (son != null) lock (dites) { if (dites.Count > 40) dites.Clear(); dites[t] = son; } }
@@ -2767,7 +2919,7 @@ public class Calque : Form {
                     if (t.V == "marker") using (Pen q = new Pen(A(Color.FromArgb(110, cou == null ? Couleurs["yellow"] : c), a), Math.Max(16, l))) { q.StartCap = q.EndCap = LineCap.Round; g.DrawPath(q, p); } else Tracer(g, p, c, l, a);
                     return; }
                 case "step": {
-                    float r = 15 * (float)k; using (SolidBrush o = new SolidBrush(A(Color.White, a))) g.FillEllipse(o, x - r - 2, y - r - 2, 2 * r + 4, 2 * r + 4); using (SolidBrush o = new SolidBrush(A(Color.FromArgb(92, 72, 230), a))) g.FillEllipse(o, x - r, y - r, 2 * r, 2 * r);
+                    float r = 15 * (float)k; using (SolidBrush o = new SolidBrush(A(Color.White, a))) g.FillEllipse(o, x - r - 2, y - r - 2, 2 * r + 4, 2 * r + 4); using (SolidBrush o = new SolidBrush(A(Ui.Eau, a))) g.FillEllipse(o, x - r, y - r, 2 * r, 2 * r);
                     using (StringFormat f = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center }) using (SolidBrush o = new SolidBrush(A(Color.White, a * k))) g.DrawString(((int)N(d, "n", 1)).ToString(), Police.Demi(11), o, new RectangleF(x - 20, y - 19, 40, 40), f);
                     Etiquette(g, nom, x + 22, y - 14, c, a * k); return; }
                 case "label": case "text": Etiquette(g, T(d, "text"), x, y, c, a * k); return;
@@ -2880,8 +3032,8 @@ public static class Programme {
     [STAThread] public static void Main(string[] a) {
         string script = null, mode = null; bool discret = false, veille = false;
         foreach (string x in a) { if (x == "--discret") discret = true; else if (x == "--veille") veille = true; else if (mode == "") mode = x; else if (x == "--mode") mode = ""; else if (x.EndsWith("skycraft.ps1", StringComparison.OrdinalIgnoreCase)) script = x; else if (File.Exists(x)) Environment.SetEnvironmentVariable("FREEFALL_PYTHON", x); }
-        if (script == null || !File.Exists(script)) { MessageBox.Show("SpeakAct est incomplet : relance son installation.", "SpeakAct"); return; }
-        Script = script; if (Array.IndexOf(Raccourcis.Ids, mode) < 0) mode = null;
+        if (script == null || !File.Exists(script)) { MessageBox.Show(Langue.T("SpeakAct est incomplet : relance son installation."), "SpeakAct"); return; }
+        Script = script; Langue.Charger(Path.GetDirectoryName(script)); if (Array.IndexOf(Raccourcis.Ids, mode) < 0) mode = null;
         if (veille) { Veilleur.Tourner(Exe, script); return; }
         bool relancer = false;
         using (Mutex allumee = new Mutex(false, Veilleur.Allumee)) using (Mutex m = new Mutex(false, @"Local\SkyCraftCtrlEspace")) {
@@ -2926,7 +3078,7 @@ public class SkyCraftBarre {
     string jsonl; long jsonlPos; string reste = ""; long tokIn, tokOut; double[] prix; bool bandFerme;
 
     public static void Run(bool discret, string dossierScript, string mode) {
-        if (dossierScript != null) Lanceur = Path.Combine(dossierScript, "lanceur.py");
+        if (dossierScript != null) Langue.Charger(dossierScript); if (dossierScript != null) Lanceur = Path.Combine(dossierScript, "lanceur.py");
         Voix.Script = Path.Combine(Path.GetDirectoryName(Lanceur), "ecoute.py"); Remplacant.Script = Path.Combine(Path.GetDirectoryName(Lanceur), "remplacant.py"); Bouche.Script = Path.Combine(Path.GetDirectoryName(Lanceur), "voixoff.py");
         Police.Charger(Path.Combine(Reglages.Dir, "fonts"), dossierScript == null ? null : Path.Combine(dossierScript, "assets", "fonts"), dossierScript == null ? null : Path.Combine(dossierScript, "fonts"));
         new SkyCraftBarre { modeDepart = mode == "voix" ? null : mode }.Start(discret);
@@ -3070,6 +3222,7 @@ public class SkyCraftBarre {
     void OuvrirReglages(int onglet) {
         FenetreReglages r = new FenetreReglages(saisie); r.Onglet(onglet);
         r.ShowDialog(saisie);
+        if (r.Parler) { Relancer = true; Arreter(); Application.Exit(); return; }   // la barre revient dans l'autre langue
         if (r.Ok) { MajModele(); Precharger(); }
         if (r.Touches) { OuvrirRaccourcis(); return; }
         if (r.Tel) { string py = TrouverPython(); if (py != null) OuvrirTelephone(py); return; }
@@ -3077,7 +3230,10 @@ public class SkyCraftBarre {
     }
 
     void OuvrirRaccourcis() { using (FenetreRaccourcis f = new FenetreRaccourcis(saisie, touches, Programme.Exe, Programme.Script)) f.ShowDialog(saisie); if (saisie.Visible) { saisie.Activate(); box.Focus(); } }
-    void OuvrirRemplacant() { string py = TrouverPython(); if (py == null) return; using (FenetreRemplacant f = new FenetreRemplacant(saisie, py)) f.ShowDialog(saisie); saisie.Activate(); box.Focus(); }
+    void OuvrirRemplacant() { string py = TrouverPython(); if (py == null) return; string r; using (FenetreRemplacant f = new FenetreRemplacant(saisie, py)) { f.ShowDialog(saisie); r = f.Lance; }
+        if (r == null) { saisie.Activate(); box.Focus(); return; }
+        saisie.Hide(); Afficher("Je te remplace", r, Ui.Vert); DireSiSession(r); cacheTimer.Interval = 9000; cacheTimer.Stop(); cacheTimer.Start();   // l'ecran est a Claude
+    }
     // Ce que le remplacant a fait ou laisse en attente : dit au fur et a mesure, sans deranger une tache.
     double derniereNouvelle;
     void VoirRemplacant() {
@@ -3149,7 +3305,7 @@ public class SkyCraftBarre {
     void Mode(string id) {
         if (proc != null || enQuestion || accordBourse != null || saisie.OwnedForms.Length > 0) { if (proc != null && !enQuestion) { Afficher("Une chose à la fois", "Je finis d'abord. « Stop » pour arrêter tout de suite.", Ui.Gris); } return; }
         modeDepart = null;
-        if (id == "expliquer") { mode = null; if (!EnSession && Voix.Installee()) DebutSession(); saisie.Hide(); Executer("Explique-moi simplement ce qui est affiché à l'écran, et montre-moi l'important avec des dessins. Ne clique sur rien."); return; }
+        if (id == "expliquer") { mode = null; if (!EnSession && Voix.Installee()) DebutSession(); saisie.Hide(); Executer(Langue.T("Explique-moi simplement ce qui est affiché à l'écran, et montre-moi l'important avec des dessins. Ne clique sur rien.")); return; }
         mode = id == "" || id == mode ? null : id; Actif();
         if (!EnSession && Voix.Installee()) DebutSession();
         if (!EnSession) { if (!saisie.Visible) MontrerBarre(); if (mode != null) lblConv.Text = Modes.Question(mode); return; }   // sans voix, la suite s'ecrit
@@ -3222,7 +3378,7 @@ public class SkyCraftBarre {
             }) { IsBackground = true }.Start();
         }
     }
-    static readonly Regex SurLePc = new Regex(@"^\W*(?:(?:mes |les )?raccourcis|shortcuts|aide|commandes|help|remplace[- ]moi|replace me|(?:mode )?robot|(?:mon |le )?(?:téléphone|phone))\W*$", RegexOptions.IgnoreCase);
+    static readonly Regex SurLePc = new Regex(@"^\W*(?:(?:mes |les )?raccourcis|(?:my )?shortcuts|aide|commandes|help|remplace[- ]moi|replace me|stand in for me|(?:mode )?robot|(?:mon |le |my )?(?:téléphone|phone))\W*$", RegexOptions.IgnoreCase);
     void OrdreDeLoin(string t) {
         loin = true; dernierLoin = ""; string consigne, rien, m; Paroles.Sens s = Paroles.Lire("SpeakAct, " + t, true, false, out consigne); Paroles.Accord a = Paroles.Comprendre(t, out rien);
         if (accordBourse != null) { if (s == Paroles.Sens.Arreter || a == Paroles.Accord.Non) accordBourse.Decider(false); else VersTelephone("L'ordre attend la touche Entrée sur ton PC. Réponds non pour l'annuler."); return; }
@@ -3300,10 +3456,10 @@ public class SkyCraftBarre {
     void Faire(string consigne) {
         derniereConsigne = DateTime.UtcNow; Actif(); fermerApres = false; if (bouche != null) TaireBouche();
         if (proc != null) Guider(consigne);
-        else if (Regex.IsMatch(consigne, @"^\s*(?:remplace[- ]moi|prends ma place|replace me|(?:mode )?robot\W*$)", RegexOptions.IgnoreCase)) { MontrerBarre(); OuvrirRemplacant(); }
+        else if (Regex.IsMatch(consigne, @"^\s*(?:remplace[- ]moi|prends ma place|replace me|stand in for me|(?:mode )?robot\W*$)", RegexOptions.IgnoreCase)) { MontrerBarre(); OuvrirRemplacant(); }
         else if (Modes.Demande(consigne) != null) Mode(Modes.Demande(consigne));
-        else if (Regex.IsMatch(consigne, @"^\W*(?:mon |le )?(?:téléphone|phone)\W*$", RegexOptions.IgnoreCase)) BasculerTelephone();
-        else if (Regex.IsMatch(consigne, @"^\W*(?:(?:mes |les )?raccourcis|shortcuts)\W*$", RegexOptions.IgnoreCase)) { MontrerBarre(); OuvrirRaccourcis(); }
+        else if (Regex.IsMatch(consigne, @"^\W*(?:mon |le |my )?(?:téléphone|phone)\W*$", RegexOptions.IgnoreCase)) BasculerTelephone();
+        else if (Regex.IsMatch(consigne, @"^\W*(?:(?:mes |les )?raccourcis|(?:my )?shortcuts)\W*$", RegexOptions.IgnoreCase)) { MontrerBarre(); OuvrirRaccourcis(); }
         else if (Regex.IsMatch(consigne, @"^\W*(?:aide|commandes|help)\W*$", RegexOptions.IgnoreCase)) { MontrerBarre(); OuvrirAide(); }
         else { saisie.Hide(); Executer(consigne); }
     }
@@ -3477,6 +3633,7 @@ public class SkyCraftBarre {
         log = new StringBuilder();
         string cons = "";
         try { string cf = Path.Combine(Dir, "consignes.txt"); if (File.Exists(cf)) cons = File.ReadAllText(cf).Trim(); } catch { }
+        if (Langue.Code != "fr") cons = (cons + " Always speak to the user in English, even if the task is in another language. Text to type keeps the language the user asked for.").Trim();
         string t = "Task: " + tache + Memoire.Contexte() + (cons.Length > 0 ? " -- Standing instructions: " + cons : "");
         consignesOuvertes = enConsigne = false; consignes.Clear(); if (calque != null) calque.Effacer(); cacheTimer.Stop();
         tacheCourante = tache; resultatRun = null; erreurRun = null; ditRun = null; arretUser = false; specRun = spec;

@@ -5,40 +5,83 @@
 <title>SpeakAct : le marché</title>
 <style>
   * { box-sizing: border-box; margin: 0 }
-  body { height: 100vh; display: grid; grid-template-columns: 1fr 340px; background: #0f1a24; color: #eef4f8; font: 15px/1.5 "Segoe UI Variable Text", "Segoe UI", sans-serif }
-  aside { padding: 28px 26px; background: #14222e; overflow: auto }
-  h1 { font-size: 26px; font-weight: 600; line-height: 1.2 }
-  #quand { color: #9db2c1; margin-bottom: 22px }
-  ol { list-style: none; padding: 0 }
-  li { margin-bottom: 16px }
-  li:last-child { padding-top: 16px; border-top: 1px solid #2b3e4d; font-weight: 600 }
-  @media (max-width: 760px) { body { grid-template-columns: 1fr; grid-template-rows: 60vh auto } }
+  :root { --fond: #0b141d; --carte: #132230; --trait: #24394a; --encre: #f1f6fa; --doux: #a9bccb; --eau: #19c8d6; --vert: #3acd8c; --rouge: #f06860; --ambre: #faa630 }
+  body { height: 100vh; display: grid; grid-template-columns: minmax(0, 1fr) clamp(360px, 29vw, 500px); background: var(--fond); color: var(--encre); font: 17px/1.5 "Segoe UI Variable Text", "Segoe UI", sans-serif }
+  body { overflow: hidden } main { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; min-width: 0; min-height: 0 } #g { min-height: 0; overflow: hidden }
+  header { display: flex; align-items: center; gap: 18px; padding: 20px 26px 14px }
+  header svg { width: 46px; height: 46px; flex: none }
+  h1 { font-size: 30px; font-weight: 650; line-height: 1.1 }
+  #quand { color: var(--doux); font-size: 15px }
+  .prix { margin-left: auto; text-align: right; font-variant-numeric: tabular-nums }
+  #prix { font-size: 38px; font-weight: 650; line-height: 1.1 }
+  #jour { font-size: 16px }
+  .hausse { color: var(--vert) } .baisse { color: var(--rouge) }
+  #legende { display: flex; flex-wrap: wrap; gap: 6px 26px; padding: 12px 26px 18px; color: var(--doux); font-size: 15px; list-style: none }
+  #legende b { color: var(--encre); font-weight: 600 }
+  #legende i { display: inline-block; width: 22px; height: 0; border-top: 3px solid; margin-right: 9px; vertical-align: middle }
+  aside { padding: 22px 24px; background: var(--carte); overflow: auto; display: flex; flex-direction: column; gap: 22px }
+  #guide { border-radius: 18px; padding: 20px 22px; background: #1a2f40 }
+  #guide.achat { background: #12402f } #guide.vente { background: #4a2226 }
+  #guide h2 { font-size: 32px; font-weight: 650; line-height: 1.15; margin-bottom: 8px }
+  #guide.attendre h2 { color: var(--ambre) } #guide.achat h2 { color: #7df0bd } #guide.vente h2 { color: #ffb0aa }
+  #guide ul { list-style: none; padding: 0; margin-top: 12px; font-weight: 600 }
+  #guide li { padding: 9px 0; border-top: 1px solid #ffffff24 }
+  h3 { font-size: 17px; font-weight: 650; margin-bottom: 8px }
+  ol { padding: 0; list-style: none; counter-reset: n }
+  ol li { counter-increment: n; position: relative; padding: 0 0 12px 40px }
+  ol li::before { content: counter(n); position: absolute; left: 0; top: 0; width: 27px; height: 27px; border-radius: 50%; background: #0868d8; font-size: 14px; font-weight: 650; display: grid; place-items: center }
+  #dire { list-style: none; padding: 0; color: var(--doux) } #dire b { color: var(--eau); font-weight: 650 }
+  #main { color: var(--encre); font-weight: 600; margin-top: 8px }
+  a { align-self: flex-start; color: var(--encre); text-decoration: none; padding: 10px 18px; border-radius: 12px; background: #0868d8; font-weight: 600 } a:hover { background: #0c7ae2 } a:focus-visible { outline: 3px solid var(--eau); outline-offset: 3px }
+  @media (max-width: 900px) { body { height: auto; overflow: auto; grid-template-columns: 1fr } main { height: 78vh } }
 </style>
-<main id="g"></main>
-<aside><h1 id="nom">…</h1><p id="quand"></p><ol id="etapes"></ol></aside>
+<main>
+  <header>
+    <svg viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="e" x1="0" y1="0" x2=".6" y2="1"><stop stop-color="#19c8d6"/><stop offset="1" stop-color="#0868d8"/></linearGradient></defs><circle cx="32" cy="32" r="24" fill="url(#e)" stroke="#fff" stroke-opacity=".85" stroke-width="2.2"/><ellipse cx="28" cy="20" rx="13" ry="7" fill="#fff" opacity=".45" transform="rotate(-14 28 20)"/></svg>
+    <div><h1 id="nom">…</h1><p id="quand"></p></div>
+    <div class="prix"><p id="prix"></p><p id="jour"></p></div>
+  </header>
+  <div id="g"></div>
+  <ul id="legende"></ul>
+</main>
+<aside>
+  <section id="guide"><h2></h2><p></p><ul></ul></section>
+  <section><h3 id="t1"></h3><ol id="etapes"></ol></section>
+  <section><h3 id="t2"></h3><ul id="dire"></ul><p id="main"></p></section>
+  <a id="tv" target="_blank" rel="noreferrer"></a>
+</aside>
 <script src="lightweight-charts.js"></script>
 <script>
   const L = LightweightCharts, id = n => document.getElementById(n)
-  const g = L.createChart(id('g'), { autoSize: true, layout: { background: { color: '#0f1a24' }, textColor: '#9db2c1', fontSize: 13 },
+  const g = L.createChart(id('g'), { autoSize: true, layout: { background: { color: '#0b141d' }, textColor: '#a9bccb', fontSize: 16 },
     grid: { vertLines: { color: '#182835' }, horzLines: { color: '#182835' } }, timeScale: { timeVisible: true, borderColor: '#2b3e4d' }, rightPriceScale: { borderColor: '#2b3e4d' } })
   const b = g.addSeries(L.CandlestickSeries, { upColor: '#3acd8c', downColor: '#f06860', wickUpColor: '#3acd8c', wickDownColor: '#f06860', borderVisible: false })
-  const ligne = (color, title) => g.addSeries(L.LineSeries, { color, title, lineWidth: 2, priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false, autoscaleInfoProvider: () => null })
+  const ligne = (color, title) => g.addSeries(L.LineSeries, { color, title, lineWidth: 3, priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false, autoscaleInfoProvider: () => null })
   const e50 = ligne('#19c8d6', 'moyenne 50'), e200 = ligne('#faa630', 'moyenne 200')
   let lignes = [], avant = ''
-  const trait = (price, color, title, lineStyle = 2) => lignes.push(b.createPriceLine({ price, color, title, lineStyle, lineWidth: 1, axisLabelVisible: true }))
+  const trait = (price, color, title, lineStyle = 2) => lignes.push(b.createPriceLine({ price, color, title, lineStyle, lineWidth: 2, axisLabelVisible: true }))
   function montrer(d) {
     const tout = JSON.stringify(d); if (tout === avant) return
+    const m = x => (d.mots || {})[x] || x; document.documentElement.lang = d.langue || 'fr'; e50.applyOptions({ title: m('moyenne 50') }); e200.applyOptions({ title: m('moyenne 200') })
     const neuf = !avant || JSON.parse(avant).nom !== d.nom; avant = tout
     const p = d.bougies.at(-1).close, n = p >= 1000 ? 1 : p >= 10 ? 2 : 5
     b.applyOptions({ priceFormat: { type: 'price', precision: n, minMove: 10 ** -n } })
     b.setData(d.bougies); e50.setData(d.e50); e200.setData(d.e200)
     lignes.forEach(l => b.removePriceLine(l)); lignes = []
     const pres = s => d.zones.filter(z => z.support === s).sort((x, y) => Math.abs(x.prix - p) - Math.abs(y.prix - p)).slice(0, 2)
-    pres(true).forEach(z => trait(z.prix, '#3acd8c', 'support ×' + z.touches)); pres(false).forEach(z => trait(z.prix, '#f06860', 'résistance ×' + z.touches))
-    if (d.ordre) { trait(d.ordre.entree, '#ffffff', 'entrée', 0); trait(d.ordre.stop, '#f06860', 'STOP', 0); trait(d.ordre.objectif, '#3acd8c', 'OBJECTIF', 0) }
-    if (neuf) g.timeScale().setVisibleLogicalRange({ from: d.bougies.length - 140, to: d.bougies.length + 8 })
-    id('nom').textContent = d.nom; id('quand').textContent = 'Bougies de 4 heures, lues à ' + d.heure
-    id('etapes').replaceChildren(...d.etapes.map(t => Object.assign(document.createElement('li'), { textContent: t })))
+    pres(true).forEach(z => trait(z.prix, '#3acd8c', 'support ×' + z.touches)); pres(false).forEach(z => trait(z.prix, '#f06860', m('résistance') + ' ×' + z.touches))
+    if (d.ordre) { trait(d.ordre.entree, '#ffffff', m('entrée'), 0); trait(d.ordre.stop, '#f06860', 'STOP', 0); trait(d.ordre.objectif, '#3acd8c', m('OBJECTIF'), 0) }
+    if (neuf) g.timeScale().setVisibleLogicalRange({ from: d.bougies.length - 120, to: d.bougies.length + 8 })
+    const cree = (b, texte) => Object.assign(document.createElement(b), { textContent: texte }), liste = (ou, l) => ou.replaceChildren(...l.map(x => cree('li', x)))
+    document.title = m('SpeakAct : le marché')
+    id('nom').textContent = d.nom; id('quand').textContent = m('Bougies de 4 heures, lues à {}').replace('{}', d.heure)
+    id('prix').textContent = d.prix; id('jour').textContent = (d.jour > 0 ? '+' : '') + d.jour + ' % ' + m('sur 24 heures'); id('jour').className = d.jour < 0 ? 'baisse' : 'hausse'
+    const q = id('guide'); q.className = d.guide.etat; q.children[0].textContent = d.guide.titre; q.children[1].textContent = d.guide.texte; liste(q.children[2], d.guide.quand)
+    id('t1').textContent = m('Ce que je vois'); liste(id('etapes'), d.etapes)
+    id('t2').textContent = m('Tu peux dire'); id('main').textContent = m("L'ordre part seulement avec ta touche Entrée.")
+    id('dire').replaceChildren(...['trade : je te prépare un ordre', 'surveille : je te préviens au bon moment', 'ferme : je prépare la sortie'].map(x => { const [a, ...r] = m(x).split(':'), e = cree('li', ''); e.append(cree('b', a.trim()), ' ' + r.join(':')); return e }))
+    id('legende').replaceChildren(...[['#3acd8c', 'support', "le prix s'y est retourné vers le haut"], ['#f06860', 'résistance', 'le prix y a buté'], ['#19c8d6', 'moyenne 50', 'la direction des derniers jours'], ['#faa630', 'moyenne 200', 'la direction de fond']].map(([c, n, x]) => { const e = cree('li', ''), t = cree('i', ''); t.style.borderColor = c; e.append(t, cree('b', m(n)), ' ' + m(x)); return e }))
+    id('tv').textContent = m('Voir sur TradingView'); id('tv').href = 'https://www.tradingview.com/chart/?symbol=BLOFIN%3A' + encodeURIComponent(d.symbole) + 'USDT.P'
   }
   function relire() { const s = document.createElement('script'); s.src = 'donnees.js?' + Date.now(); s.onload = s.onerror = () => s.remove(); document.head.append(s) }
   relire(); setInterval(relire, 5000)

@@ -3,103 +3,197 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>SpeakAct</title>
 <meta name="description" content="Parle, et SpeakAct le fait sur ton PC Windows. Gratuit et open source.">
-<meta property="og:title" content="SpeakAct: Tu parles. Il agit."><meta property="og:image" content="../media/share.png"><meta name="theme-color" content="#f3f9fc">
-<link rel="icon" href="../media/logo.svg"><link rel="stylesheet" href="../style.css">
+<meta property="og:title" content="SpeakAct: Tu parles. Il agit."><meta property="og:image" content="../media/share.png"><meta name="theme-color" content="#e6f6fa">
+<link rel="icon" href="../media/logo.svg"><link rel="alternate" hreflang="en" href="../"><link rel="stylesheet" href="../style.css">
 <body>
-<div class="wrap"><header>
-  <a class="logo" href="#top"><img class="drop" src="../media/logo.svg" alt="" width="34" height="34">SpeakAct</a>
-  <nav aria-label="Rubriques"><a href="#start">Démarrer</a><a href="#stand-in">Remplaçant</a><a href="#editing">Montage</a><a href="#trading">Trading</a><a href="#safety">Sécurité</a></nav>
-  <a href="../" hreflang="en">English</a>
+<svg width="0" height="0" class="defs" aria-hidden="true"><defs>
+  <linearGradient id="g" x1=".25" y1="0" x2=".75" y2="1"><stop stop-color="var(--water)"/><stop offset="1" stop-color="var(--deep)"/></linearGradient>
+  <radialGradient id="l"><stop stop-color="var(--foam)" stop-opacity=".8"/><stop offset="1" stop-color="var(--foam)" stop-opacity="0"/></radialGradient>
+  <linearGradient id="r" x1="0" y1="0" x2="0" y2="1"><stop stop-color="var(--on)" stop-opacity=".85"/><stop offset="1" stop-color="var(--on)" stop-opacity="0"/></linearGradient>
+  <symbol id="i-start" viewBox="0 0 24 24"><path d="M12 3v12m0 0l-5-5m5 5l5-5M4 20h16"/></symbol>
+  <symbol id="i-voice" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0014 0M12 18v3"/></symbol>
+  <symbol id="i-bot" viewBox="0 0 24 24"><rect x="4" y="8" width="16" height="11" rx="4"/><path d="M12 8V4M9 13v1.500M15 13v1.500M2 13v2M22 13v2"/></symbol>
+  <symbol id="i-cut" viewBox="0 0 24 24"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M8.600 7.700L20 17M8.600 16.300L20 7"/></symbol>
+  <symbol id="i-trade" viewBox="0 0 24 24"><path d="M6 3v3m0 9v5M12 5v3m0 8v4M18 3v4m0 6v5"/><rect x="4" y="6" width="4" height="9" rx="1"/><rect x="10" y="8" width="4" height="8" rx="1"/><rect x="16" y="7" width="4" height="6" rx="1"/></symbol>
+  <symbol id="i-phone" viewBox="0 0 24 24"><rect x="7" y="2.500" width="10" height="19" rx="2.500"/><path d="M11 18h2"/></symbol>
+  <symbol id="i-safe" viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 5-3.500 8-8 9.500C7.500 20 4 17 4 12V6z"/><path d="M8.500 12l2.500 2.500 4.500-5"/></symbol>
+  <symbol id="i-ask" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.500 9.500a2.500 2.500 0 115 .3c0 1.700-2.500 2-2.500 3.700M12 17v.1"/></symbol>
+  <symbol id="i-hand" viewBox="0 0 24 24"><path d="M8 12V5.500a1.500 1.500 0 013 0V11V4a1.500 1.500 0 013 0v7V5.500a1.500 1.500 0 013 0V14c0 4-2.500 7-6 7-3 0-4.500-1.500-6-4l-2-3.500c-.8-1.500 1-2.500 2-1.300z"/></symbol>
+  <symbol id="i-page" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2.500"/><path d="M3 9h18M7 13h6M7 16h9"/></symbol>
+  <symbol id="i-card" viewBox="0 0 24 24"><rect x="3" y="5.500" width="18" height="13" rx="2.500"/><path d="M3 10h18M4 3l16 18"/></symbol>
+  <symbol id="i-save" viewBox="0 0 24 24"><path d="M4 12a8 8 0 108-8 8 8 0 00-6.500 3.300M5 3v4.500h4.500M12 8v4.500l3 2"/></symbol>
+  <symbol id="i-music" viewBox="0 0 24 24"><path d="M9 18V6l11-2v12"/><circle cx="6.500" cy="18" r="2.500"/><circle cx="17.500" cy="16" r="2.500"/></symbol>
+  <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2 12s3.500-6.500 10-6.500S22 12 22 12s-3.500 6.500-10 6.500S2 12 2 12z"/><circle cx="12" cy="12" r="2.800"/></symbol>
+</defs></svg>
+<div class="bar"><header class="wrap">
+  <a class="logo" href="#top"><img class="drop" src="../media/logo.svg" alt="" width="36" height="36"><span>SpeakAct</span></a>
+  <nav aria-label="Rubriques">
+    <a class="eau" href="#start"><svg class="ic" aria-hidden="true"><use href="#i-start"/></svg>Démarrer</a>
+    <a class="eau" href="#voice"><svg class="ic" aria-hidden="true"><use href="#i-voice"/></svg>Voix</a>
+    <a class="eau" href="#stand-in"><svg class="ic" aria-hidden="true"><use href="#i-bot"/></svg>Remplaçant</a>
+    <a class="eau" href="#editing"><svg class="ic" aria-hidden="true"><use href="#i-cut"/></svg>Montage</a>
+    <a class="eau" href="#trading"><svg class="ic" aria-hidden="true"><use href="#i-trade"/></svg>Trading</a>
+    <a class="eau" href="#phone"><svg class="ic" aria-hidden="true"><use href="#i-phone"/></svg>Téléphone</a>
+    <a class="eau" href="#safety"><svg class="ic" aria-hidden="true"><use href="#i-safe"/></svg>Sécurité</a>
+  </nav>
+  <div class="lang" role="group" aria-label="Langue"><a class="eau" href="../" hreflang="en" lang="en" title="English">EN</a><a class="eau" href="#top" hreflang="fr" lang="fr" title="Français" aria-current="true">FR</a></div>
 </header></div>
 
 <main id="top">
-<div class="hero"><div class="wrap">
+<div class="hero"><canvas id="eau" aria-hidden="true"></canvas><div class="wrap">
   <div class="head">
     <h1>Tu parles. Il agit.</h1>
-    <div><p class="big">Dis ce que tu veux. SpeakAct le fait sur ton PC Windows.</p>
-    <div class="acts"><a class="btn" href="https://github.com/businessparadi/speakact/archive/refs/heads/main.zip">Télécharger pour Windows</a><a class="btn calm" href="https://github.com/businessparadi/speakact">GitHub</a></div></div>
+    <p class="big">Dis ce que tu veux. SpeakAct le fait sur ton PC Windows.</p>
+    <div class="acts"><a class="btn eau" href="https://github.com/businessparadi/speakact/archive/refs/heads/main.zip"><svg class="ic" aria-hidden="true"><use href="#i-start"/></svg>Télécharger pour Windows</a><a class="btn calm eau" href="https://github.com/businessparadi/speakact"><svg class="ic" aria-hidden="true"><use href="#i-page"/></svg>GitHub</a></div>
   </div>
-  <div class="stage film"><video data-auto muted loop playsinline preload="metadata" poster="../media/presentation.jpg" width="1280" height="720" aria-label="SpeakAct ouvre la calculatrice et une page de réglages, crée et renomme des fichiers, monte une vidéo et lit le graphique du Bitcoin"><source src="../media/presentation.mp4" type="video/mp4"></video></div>
-  <p class="note">De vrais enregistrements de SpeakAct sur un vrai PC. Les phrases viennent d'un script et les attentes sont coupées.</p>
-</div></div>
+  <div class="stage film"><video data-auto autoplay muted loop playsinline preload="auto" poster="../media/presentation.jpg" width="1280" height="720" aria-label="SpeakAct au travail : applications, fichiers, agent de code, film et graphique du Bitcoin"><source src="../media/presentation.mp4" type="video/mp4"></video></div>
+  <p class="note">De vrais enregistrements sur un vrai PC. Les phrases viennent d'un script et les attentes sont coupées.</p>
+</div><svg class="vague" viewBox="0 0 1440 90" preserveAspectRatio="none" aria-hidden="true"><path d="M0 50C180 10 360 10 540 42s360 42 540 8 270-30 360-10v50H0z"/></svg></div>
 
 <section id="start"><div class="wrap">
-  <h2>Trois étapes, et <mark>tu parles</mark></h2>
+  <h2>Prêt en trois étapes</h2>
   <ol class="steps">
-    <li><div class="scene" aria-hidden="true"><div class="file"><img src="../media/logo.svg" alt="" width="92" height="92"><b>Install SpeakAct</b></div>
-      <svg class="hand" viewBox="0 0 24 24"><path d="M4 2l16 10-7 1.6L9.400 21z" fill="var(--ink)" stroke="var(--sheet)" stroke-width="1.600" stroke-linejoin="round"/></svg></div>
-      <h3>1. Double-clique</h3><p>Télécharge, décompresse, puis ouvre « Install SpeakAct ».</p></li>
-    <li><div class="scene"><video data-auto muted loop playsinline preload="none" poster="../media/everyday.jpg" width="1280" height="720" aria-label="SpeakAct exécute des demandes parlées"><source src="../media/everyday.mp4" type="video/mp4"></video></div>
-      <h3>2. Appuie sur Ctrl + Alt et parle</h3><p>Il écoute jusqu'à ce que tu dises « c’est bon ». Chaque touche se change.</p></li>
-    <li><div class="scene" aria-hidden="true"><div class="chat"><span>Envoie ton code pour commencer.</span><span class="me">••••••</span><span class="me"><span class="wave"><i></i><i></i><i></i><i></i><i></i><i></i></span>Ouvre mon rapport</span><span>C'est fait, il est ouvert.</span></div></div>
-      <h3>3. Ajoute ton téléphone</h3><p>Relie Telegram, choisis un code, et parle de n'importe où.</p></li>
+    <li><div class="scene install" aria-hidden="true"><i class="rond"></i><i class="rond"></i><i class="rond"></i><img class="drop vif" src="../media/logo.svg" alt="" width="112" height="112"><b>Install SpeakAct</b></div>
+      <h3>1. Double-clique</h3><p>Télécharge, décompresse, ouvre « Install SpeakAct ».</p></li>
+    <li><div class="scene keys" aria-hidden="true"><div><kbd>Ctrl</kbd><kbd>Alt</kbd></div><span class="dit"><span class="wave"><i></i><i></i><i></i><i></i><i></i><i></i></span>Ouvre la calculatrice</span></div>
+      <h3>2. Appuie sur Ctrl + Alt et parle</h3><p>Il écoute jusqu'à ce que tu dises « c'est bon ».</p></li>
+    <li><div class="scene done" aria-hidden="true"><div class="calc"><b>7 × 8</b><strong>56</strong></div><span class="ok"><svg class="ic" aria-hidden="true"><use href="#i-safe"/></svg>C'est fait</span></div>
+      <h3>3. Regarde-le faire</h3><p>Il agit, vérifie le résultat, puis attend la suite.</p></li>
   </ol>
-  <p class="note">La scène du téléphone est une illustration.</p>
 </div></section>
 
-<section id="say"><div class="wrap">
-  <h2>Dis-le à ta façon</h2><p class="big">Choisis une phrase et regarde ce qui s'est vraiment passé.</p>
+<section id="voice"><div class="wrap">
+  <h2>Ton PC te comprend</h2><p class="big">Choisis une phrase et regarde ce qui s'est vraiment passé.</p>
   <div class="say"><ul>
-    <li><button type="button" data-t="0" aria-pressed="true">« Ouvre la calculatrice »</button></li>
-    <li><button type="button" data-t="4.4" aria-pressed="false">« Ouvre les réglages du son »</button></li>
-    <li><button type="button" data-t="8.600" aria-pressed="false">« Crée un dossier Photos »</button></li>
-    <li><button type="button" data-t="12.300" aria-pressed="false">« Renomme draft en final »</button></li>
+    <li><button class="eau" type="button" data-t="0" aria-pressed="true">« Ouvre la calculatrice »</button></li>
+    <li><button class="eau" type="button" data-t="4.4" aria-pressed="false">« Ouvre les réglages du son »</button></li>
+    <li><button class="eau" type="button" data-t="8.600" aria-pressed="false">« Crée un dossier Photos »</button></li>
+    <li><button class="eau" type="button" data-t="12.300" aria-pressed="false">« Renomme draft en final »</button></li>
   </ul>
   <div class="film"><video id="ecran" data-auto muted loop playsinline preload="none" poster="../media/everyday.jpg" width="1280" height="720" aria-label="La phrase choisie, exécutée par SpeakAct"><source src="../media/everyday.mp4" type="video/mp4"></video></div></div>
 </div></section>
 
-<section id="stand-in"><div class="wrap split">
-  <div><h2>Il répond à Claude <mark>à ta place</mark></h2>
-  <p class="big">Écris la mission, quitte la pièce. SpeakAct fait avancer Claude Code ou OpenCode.</p>
-  <ul><li>Répond aux questions d'après ta mission</li><li>Sauvegarde les fichiers avant toute suppression</li><li>Envoyer, publier et payer t'attendent toujours</li></ul></div>
-  <img class="shot" src="../media/stand-in.png" alt="La fenêtre du remplaçant : projet, mission et durée" loading="lazy">
+<section id="stand-in"><div class="wrap">
+  <div class="duo"><h2>Il répond à Claude à ta place</h2>
+  <p class="big">Écris la mission, quitte la pièce. SpeakAct fait avancer Claude Code ou OpenCode.</p></div>
+  <div class="film grand"><video data-auto muted loop playsinline preload="none" poster="../media/stand-in.jpg" width="1280" height="720" aria-label="Claude Code pose une question et SpeakAct répond d'après la mission"><source src="../media/stand-in.mp4" type="video/mp4"></video></div>
+  <ul class="can">
+    <li><svg class="ic" aria-hidden="true"><use href="#i-bot"/></svg><h3>Répond selon ta mission</h3><p>Ce n'est pas prévu ? La question part sur ton téléphone.</p></li>
+    <li><svg class="ic" aria-hidden="true"><use href="#i-save"/></svg><h3>Copie avant de supprimer</h3><p>Les fichiers supprimés restent récupérables 7 jours.</p></li>
+    <li><svg class="ic" aria-hidden="true"><use href="#i-hand"/></svg><h3>Connaît ses limites</h3><p>Pousser, publier et payer t'attendent toujours.</p></li>
+  </ul>
 </div></section>
 
 <section id="editing"><div class="wrap split flip">
-  <div><h2>Tes rushes deviennent <mark>un film</mark></h2>
-  <p class="big">Donne le dossier et le style. Il coupe, ajoute titres, musique et sons, puis vérifie le résultat.</p>
-  <ul><li>Tes fichiers d'origine ne changent jamais</li><li>Tu peux encore tout modifier dans Concat</li></ul></div>
-  <div class="film"><video data-auto muted loop playsinline preload="none" poster="../media/editing.jpg" width="1280" height="720" aria-label="Un film construit par SpeakAct, lu dans Concat"><source src="../media/editing.mp4" type="video/mp4"></video><p class="note">Vraiment monté et exporté par SpeakAct. Le plan de coupe a été écrit pour la démo.</p></div>
+  <div><h2>Tes rushes deviennent un film</h2>
+  <p class="big">Donne le dossier et le style. Il monte, puis vérifie le résultat.</p>
+  <ul class="liste"><li><svg class="ic" aria-hidden="true"><use href="#i-cut"/></svg>Coupes, titres et transitions</li><li><svg class="ic" aria-hidden="true"><use href="#i-music"/></svg>Musique, sons et voix off</li><li><svg class="ic" aria-hidden="true"><use href="#i-save"/></svg>Tes originaux ne changent jamais</li></ul>
+  <p class="note">Monté et exporté par SpeakAct dans Concat. Le plan de coupe a été écrit pour la démo.</p></div>
+  <div class="film"><video data-auto muted loop playsinline preload="none" poster="../media/editing.jpg" width="1280" height="720" aria-label="Un film construit par SpeakAct, lu dans Concat"><source src="../media/editing.mp4" type="video/mp4"></video></div>
 </div></section>
 
-<section id="trading"><div class="wrap split">
-  <div><h2>Il lit le marché, <mark>tu décides</mark></h2>
-  <p class="big">Dis « Bitcoin ». Il trace le graphique en direct et l'explique simplement.</p>
-  <ul><li>Il sait répondre « pas de trade maintenant »</li><li>Le stop et la perte possible s'affichent d'abord</li><li>Chaque ordre attend ta touche Entrée</li></ul>
-  <p class="note">Expérimental. Le trading peut faire perdre de l'argent, et aucun gain n'est promis.</p></div>
-  <div class="film"><video data-auto muted loop playsinline preload="none" poster="../media/trading.jpg" width="1280" height="720" aria-label="SpeakAct explique le graphique du Bitcoin en direct"><source src="../media/trading.mp4" type="video/mp4"></video></div>
+<section id="trading"><div class="wrap">
+  <div class="duo"><h2>Il lit le marché, tu décides</h2>
+  <p class="big">Dis « Bitcoin ». Il trace le graphique en direct, l'explique simplement, et te dit quand attendre.</p></div>
+</div><div class="large film grand"><video data-auto muted loop playsinline preload="none" poster="../media/trading.jpg" width="1600" height="900" aria-label="SpeakAct explique le graphique du Bitcoin en direct"><source src="../media/trading.mp4" type="video/mp4"></video></div>
+<div class="wrap"><ul class="can">
+    <li><svg class="ic" aria-hidden="true"><use href="#i-eye"/></svg><h3>« Surveille »</h3><p>Il suit six marchés et t'appelle au bon moment.</p></li>
+    <li><svg class="ic" aria-hidden="true"><use href="#i-trade"/></svg><h3>« Trade »</h3><p>Il prépare l'ordre, le stop et l'objectif. 0,5 % de risque au plus.</p></li>
+    <li><svg class="ic" aria-hidden="true"><use href="#i-hand"/></svg><h3>Ta touche Entrée</h3><p>Rien ne part sans elle. Après 2 % de perte dans la journée, il s'arrête.</p></li>
+  </ul>
+  <p class="note">Expérimental. Le trading peut faire perdre de l'argent, et aucun gain n'est promis.</p>
 </div></section>
 
-<div class="night" id="safety"><div class="wrap">
-  <h2>Ta touche Entrée a le dernier mot</h2>
+<section id="phone"><div class="wrap split">
+  <div><h2>Ton PC dans ta poche</h2>
+  <p class="big">Envoie un message vocal sur Telegram. Ton PC le fait à la maison.</p>
+  <ol class="liste num"><li>Appuie sur Ctrl + 5 et relie ton Telegram</li><li>Choisis un code de 4 à 8 chiffres</li><li>Envoie le code, puis parle</li></ol></div>
+  <div class="tel"><img class="shot" src="../media/phone.png" alt="La fenêtre du téléphone dans SpeakAct" width="648" height="648" loading="lazy">
+    <div class="chat" aria-hidden="true"><span>Envoie ton code pour commencer.</span><span class="me">••••••</span><span class="me"><span class="wave"><i></i><i></i><i></i><i></i><i></i><i></i></span>Ouvre mon rapport</span><span>Il est ouvert.</span></div></div>
+</div></section>
+
+<div class="night" id="safety"><svg class="vague haut" viewBox="0 0 1440 90" preserveAspectRatio="none" aria-hidden="true"><path d="M0 50C180 10 360 10 540 42s360 42 540 8 270-30 360-10v50H0z"/></svg><div class="wrap">
+  <div class="mot"><div><h2>Ta touche Entrée a le dernier mot</h2>
+  <p class="big">Envoyer, payer, supprimer, installer : un oui parlé ne suffit pas.</p></div>
+  <button class="touche" type="button" aria-label="Appuie sur la touche Entrée"><span>Entrée</span><svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><path d="M19 6v6a2 2 0 01-2 2H6m0 0l4-4m-4 4l4 4"/></svg></button></div>
   <div class="rules">
-    <div><h3>Il demande avant ce qui compte</h3><p>Envoyer, payer, supprimer, installer : un oui parlé ne suffit pas.</p></div>
-    <div><h3>Ta voix reste chez toi</h3><p>La parole devient du texte sur ton PC et n'est jamais enregistrée.</p></div>
-    <div><h3>Une page web ne le commande pas</h3><p>Le texte à l'écran est une information, jamais un ordre.</p></div>
-    <div><h3>Il ne tape pas tes cartes</h3><p>Cartes et IBAN sont refusés, même si tu le demandes.</p></div>
+    <div><svg class="ic" aria-hidden="true"><use href="#i-voice"/></svg><h3>0 enregistrement de ta voix</h3><p>La parole devient du texte sur ton PC, jamais un fichier.</p></div>
+    <div><svg class="ic" aria-hidden="true"><use href="#i-page"/></svg><h3>Une page web ne commande pas</h3><p>Le texte à l'écran est une information, jamais un ordre.</p></div>
+    <div><svg class="ic" aria-hidden="true"><use href="#i-card"/></svg><h3>Aucun numéro de carte</h3><p>Cartes et IBAN sont refusés, même si tu le demandes.</p></div>
+    <div><svg class="ic" aria-hidden="true"><use href="#i-hand"/></svg><h3>Une touche arrête tout</h3><p>Ctrl + Espace, à tout moment.</p></div>
   </div>
   <p class="note">Avec un modèle d'IA en ligne, une image de ton écran part chez ce fournisseur à chaque étape. Avec un modèle local, elle reste sur ton PC.</p>
 </div></div>
 
-<section class="faq"><div class="wrap">
+<section class="faq" id="faq"><div class="wrap">
   <h2>Bonnes questions</h2>
-  <details><summary>C'est gratuit ?</summary><p>SpeakAct est gratuit et open source (MIT). Si tu choisis un modèle d'IA en ligne, tu paies son fournisseur à l'usage. Les gestes simples, comme ceux des vidéos, n'ont pas besoin d'IA.</p></details>
-  <details><summary>Que me faut-il ?</summary><p>Windows 10 ou 11 en 64 bits et un micro. Le modèle de voix se télécharge une fois, environ 790 Mo.</p></details>
-  <details><summary>Quelles langues ?</summary><p>Tu peux parler français ou anglais. Les fenêtres sont en français pour l'instant ; l'anglais arrive.</p></details>
-  <details><summary>Est-ce terminé ?</summary><p>Non, c'est un aperçu. Les longues tâches qui demandent une IA peuvent encore échouer : vérifie ce qui est important.</p></details>
+  <div class="qs">
+  <details><summary class="eau"><svg class="ic" aria-hidden="true"><use href="#i-ask"/></svg>C'est gratuit ?</summary><p>Oui, et open source. Avec un modèle d'IA en ligne, tu paies son fournisseur à l'usage. Les gestes simples n'ont pas besoin d'IA.</p></details>
+  <details><summary class="eau"><svg class="ic" aria-hidden="true"><use href="#i-start"/></svg>Que me faut-il ?</summary><p>Windows 10 ou 11 en 64 bits et un micro. Le modèle de voix se télécharge une fois, 790 Mo.</p></details>
+  <details><summary class="eau"><svg class="ic" aria-hidden="true"><use href="#i-voice"/></svg>Quelles langues ?</summary><p>L'anglais et le français, pour la voix et pour chaque fenêtre. Ça se change dans les réglages.</p></details>
+  <details><summary class="eau"><svg class="ic" aria-hidden="true"><use href="#i-eye"/></svg>Est-ce terminé ?</summary><p>Non, c'est un aperçu. Les longues tâches peuvent encore échouer : vérifie ce qui est important.</p></details>
+  </div>
 </div></section>
 
-<section class="end"><div class="wrap"><img class="drop" src="../media/logo.svg" alt="" width="120" height="120"><h2>Lâche la souris</h2><div class="acts"><a class="btn" href="https://github.com/businessparadi/speakact/archive/refs/heads/main.zip">Télécharger pour Windows</a><a class="btn calm" href="https://github.com/businessparadi/speakact#install">Lire le guide</a></div></div></section>
+<section class="end"><div class="wrap"><img class="drop vif" src="../media/logo.svg" alt="" width="150" height="150"><h2>Lâche la souris</h2><div class="acts"><a class="btn eau" href="https://github.com/businessparadi/speakact/archive/refs/heads/main.zip"><svg class="ic" aria-hidden="true"><use href="#i-start"/></svg>Télécharger pour Windows</a><a class="btn calm eau" href="https://github.com/businessparadi/speakact#install"><svg class="ic" aria-hidden="true"><use href="#i-page"/></svg>Lire le guide</a></div></div></section>
 </main>
-<footer><div class="wrap"><p>Construit sur SkyCraft et Freefall, tous deux MIT. Sans lien avec OpenAI, Anthropic, Microsoft ou BloFin.</p><a href="https://github.com/businessparadi/speakact/blob/main/SECURITY.md">Signaler un problème</a><a href="https://github.com/businessparadi/speakact/blob/main/LICENSE">Licence MIT</a></div></footer>
+<footer><div class="wrap"><p>Sans lien avec OpenAI, Anthropic, Microsoft ou BloFin.</p><button id="calme" type="button" aria-pressed="false">Arrêter les animations</button><a href="https://github.com/businessparadi/speakact/blob/main/SECURITY.md">Signaler un problème</a><a href="https://github.com/businessparadi/speakact/blob/main/LICENSE">Licence MIT</a></div></footer>
 <script>
-// Une vidéo ne joue que si on la voit, jamais si la personne a demandé moins de mouvement ; un bouton la met en pause.
-const calme = matchMedia('(prefers-reduced-motion: reduce)').matches, oui = 'Pause', non = 'Lire'
-const vue = new IntersectionObserver(l => l.forEach(({ target: v, isIntersecting: i }) => { if (!i) v.pause(); else if (!calme && !v.stop) v.play().catch(() => {}) }), { threshold: .35 })
-document.querySelectorAll('video[data-auto]').forEach(v => { vue.observe(v); const b = v.parentNode.classList.contains('film') && document.createElement('button'); if (!b) return
-  b.type = 'button'; b.className = 'play'; const dire = () => { b.textContent = v.paused ? non : oui; b.classList.toggle('off', v.paused) }; dire(); v.onplay = v.onpause = dire
-  b.onclick = () => { v.stop = !v.paused; v.paused ? v.play() : v.pause() }; const c = document.createElement('div'); c.className = 'film'; v.before(c); c.append(v, b) })
-const e = document.getElementById('ecran'), ph = [...document.querySelectorAll('.say button[data-t]')], mettre = b => ph.forEach(x => x.setAttribute('aria-pressed', x === b))
+const $ = (s, e = document) => [...e.querySelectorAll(s)], doux = matchMedia('(prefers-reduced-motion: reduce)').matches, M = Math, R = document.documentElement
+let fige = false; try { fige = localStorage.getItem('calme') === '1' } catch {}
+
+// Les vidéos sont muettes et démarrent seules dès qu'on les voit ; chacune a son bouton pause.
+const vue = new IntersectionObserver(l => l.forEach(({ target: v, isIntersecting: i }) => { v.vu = i; if (!i) v.pause(); else if (!v.stop && !fige) v.play().catch(() => {}) }), { threshold: .25 })
+$('video[data-auto]').forEach(v => { vue.observe(v); const b = document.createElement('button'); b.type = 'button'; b.className = 'play'
+  const dire = () => { b.setAttribute('aria-label', v.paused ? 'Lire la vidéo' : 'Mettre la vidéo en pause'); b.classList.toggle('off', v.paused) }; dire(); v.onplay = v.onpause = dire
+  b.onclick = () => { v.stop = !v.paused; v.paused ? v.play() : v.pause() }; v.after(b) })
+const e = document.getElementById('ecran'), ph = $('.say button[data-t]'), mettre = b => ph.forEach(x => x.setAttribute('aria-pressed', x === b))
 ph.forEach(b => b.onclick = () => { e.stop = false; e.currentTime = +b.dataset.t; mettre(b); e.play() })
 e.ontimeupdate = () => mettre(ph.filter(b => +b.dataset.t <= e.currentTime + .05).at(-1))
+$('.lang a').forEach(a => { if (!a.hasAttribute('aria-current')) a.onclick = () => { a.href = a.href.split('#')[0] + location.hash } })
+
+// La goutte : le même contour que dans l'application, un cercle que l'eau fait onduler. Au survol, elle s'agite une seconde et éclabousse.
+const N = 'http://www.w3.org/2000/svg', gouttes = $('img.drop').map(im => {
+  const s = document.createElementNS(N, 'svg'), vif = im.classList.contains('vif'); s.setAttribute('viewBox', '0 0 64 64'); s.setAttribute('class', im.className); s.setAttribute('aria-hidden', 'true'); s.style.setProperty('--t', im.getAttribute('width') + 'px')
+  s.innerHTML = '<g class="ecl"></g><path class="c" fill="url(#g)"/><g class="in"><circle cx="38" cy="44" r="16" fill="url(#l)"/><ellipse cx="28.500" cy="19.500" rx="13" ry="7" fill="url(#r)" transform="rotate(-14 28.500 19.500)"/></g><path class="o" fill="none" stroke="var(--on)" stroke-opacity=".85" stroke-width="2.200"/>'
+  im.replaceWith(s); const d = { s, vif, c: s.querySelector('.c'), o: s.querySelector('.o'), l: s.querySelector('.in circle'), ecl: s.querySelector('.ecl'), f: 0, vu: true, p: [] }
+  const agiter = () => { if (fige) return; d.f = 1; for (let i = 0; i < 9; i++) { const a = M.random() * 6.283, c = document.createElementNS(N, 'circle'); c.setAttribute('fill', 'url(#g)'); d.ecl.append(c); d.p.push({ c, a, v: 9 + M.random() * 13, r: 1 + M.random() * 2.600, t: 0 }) } tourner() }
+  ;(s.closest('a, li') || s).addEventListener('pointerenter', agiter); s.addEventListener('click', agiter); d.agiter = agiter
+  new IntersectionObserver(l => { d.vu = l[0].isIntersecting; d.vu && tourner() }).observe(s); return d })
+const dessiner = (d, t) => { const am = (d.vif && !fige ? (doux ? .5 : .9) : 0) + 2.400 * d.f, v = d.f ? 2 : 1; let p = ''
+  for (let i = 0; i < 64; i++) { const a = i * M.PI / 32, q = 22.5 + am * (1.2 * M.sin(2 * a + t * 2.6 * v) + .9 * M.sin(3 * a - t * 3.7 * v) + .5 * M.sin(5 * a + t * 5.3)); p += (i ? 'L' : 'M') + (32 + q * M.cos(a)).toFixed(2) + ' ' + (32 + q * M.sin(a)).toFixed(2) }
+  d.c.setAttribute('d', p + 'Z'); d.o.setAttribute('d', p + 'Z'); d.l.setAttribute('cx', 32 + 9 * M.cos(am ? t * 1.3 : .8)); d.l.setAttribute('cy', 34 + 10 * M.sin(am ? t * 1.5 : .9)) }
+
+// La surface de l'eau derrière le titre : un petit programme pour la carte graphique. Sans elle, le dégradé CSS reste.
+const cv = document.getElementById('eau'), gl = cv.getContext('webgl', { antialias: false, alpha: true, premultipliedAlpha: false }); let eau = null
+if (gl) { const f = (t, s) => { const o = gl.createShader(t); gl.shaderSource(o, s); gl.compileShader(o); return o }, P = gl.createProgram()
+  gl.attachShader(P, f(gl.VERTEX_SHADER, 'attribute vec2 a;void main(){gl_Position=vec4(a,0.,1.);}'))
+  gl.attachShader(P, f(gl.FRAGMENT_SHADER, `precision mediump float;uniform vec2 r;uniform float t;uniform vec3 g[6];
+void main(){vec2 u=gl_FragCoord.xy/r.y,s=gl_FragCoord.xy/r,p=u*3.2;float o=0.;
+for(int i=0;i<6;i++){vec2 d=u-g[i].xy;float q=length(d),a=g[i].z;if(a<3.){float w=sin(q*46.-a*11.)*exp(-a*1.5)*exp(-abs(q-a*.34)*9.);p+=d/(q+.02)*w*.35;o+=w;}}
+for(int i=0;i<4;i++){float k=float(i);p+=.42*vec2(sin(p.y*1.55+t*.42+k*1.7),cos(p.x*1.35-t*.36+k*2.3));}
+float c=pow(1.-abs(sin(p.x*1.1+p.y*.8)),7.)+.6*pow(1.-abs(sin(p.y*1.25-p.x*.55+1.)),9.),m=.5+.5*sin(p.x*.6+p.y*.5);
+vec3 k=mix(vec3(.80,.94,.97),vec3(.36,.80,.90),m*.75);k=mix(k,vec3(.10,.47,.86),smoothstep(.62,1.,m)*.35);k+=c*vec3(.34,.27,.22)+o*.16;
+gl_FragColor=vec4(k,smoothstep(0.,.26,s.y)*.92);}`))
+  gl.linkProgram(P); if (gl.getProgramParameter(P, gl.LINK_STATUS)) { gl.useProgram(P); gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW); gl.enableVertexAttribArray(0); gl.bindAttribLocation(P, 0, 'a'); gl.vertexAttribPointer(gl.getAttribLocation(P, 'a'), 2, gl.FLOAT, false, 0, 0)
+    const U = n => gl.getUniformLocation(P, n), ur = U('r'), ut = U('t'), ug = U('g'), g = Array.from({ length: 6 }, () => [0, 0, -99]); let n = 0, der = 0
+    const taille = () => { cv.width = cv.clientWidth * .6; cv.height = cv.clientHeight * .6; gl.viewport(0, 0, cv.width, cv.height); eau && (eau.neuf = true) }; new ResizeObserver(taille).observe(cv)
+    const tomber = (x, y, t) => { g[n++ % 6] = [x, y, t] }, h = cv.parentNode
+    h.addEventListener('pointermove', x => { const t = performance.now() / 1000; if (fige || t - der < (doux ? .9 : .22)) return; der = t; const b = cv.getBoundingClientRect(); tomber((x.clientX - b.left) / b.height, 1 - (x.clientY - b.top) / b.height, t) })
+    eau = { vu: true, neuf: true, peindre(t) { gl.uniform2f(ur, cv.width, cv.height); gl.uniform1f(ut, t * (doux ? .35 : 1) + 20); gl.uniform3fv(ug, g.flatMap(([x, y, z]) => [x, y, z < 0 ? 9 : t - z])); gl.drawArrays(gl.TRIANGLES, 0, 3); this.neuf = false } }
+    new IntersectionObserver(l => { eau.vu = l[0].isIntersecting; eau.vu && tourner() }).observe(cv) } }
+
+// Une seule boucle pour tout, arrêtée dès que rien ne bouge à l'écran.
+let marche = false, avant = 0
+function tourner() { if (!marche) { marche = true; avant = performance.now(); requestAnimationFrame(image) } }
+function image(ms) { const t = ms / 1000, dt = M.min(.05, (ms - avant) / 1000); let vit = false; avant = ms
+  if (eau && eau.vu && (!fige || eau.neuf)) { eau.peindre(t); vit = vit || !fige }
+  for (const d of gouttes) { if (!d.vu) continue; if (d.f) d.f = M.max(0, d.f - dt / 1.2)
+    d.p = d.p.filter(x => { x.t += dt * 1.3; if (x.t >= 1) { x.c.remove(); return false } const q = 20 + x.v * M.sin(x.t * 1.57); x.c.setAttribute('cx', 32 + q * M.cos(x.a)); x.c.setAttribute('cy', 32 + q * M.sin(x.a) + 9 * x.t * x.t); x.c.setAttribute('r', x.r * (1 - x.t)); return true })
+    dessiner(d, t); vit = vit || d.f > 0 || d.p.length > 0 || (d.vif && !fige) }
+  if (vit) requestAnimationFrame(image); else marche = false }
+gouttes.forEach(d => dessiner(d, 0)); tourner(); setTimeout(() => gouttes[0].agiter(), 900)
+const bc = document.getElementById('calme'), poser = () => { R.classList.toggle('fige', fige); bc.setAttribute('aria-pressed', fige); bc.textContent = fige ? 'Relancer les animations' : 'Arrêter les animations'; $('video[data-auto]').forEach(v => fige ? v.pause() : v.vu && v.play().catch(() => {})); eau && (eau.neuf = true); tourner() }
+bc.onclick = () => { fige = !fige; try { localStorage.setItem('calme', fige ? '1' : '0') } catch {} poser() }; if (fige) poser()
+$('.touche').forEach(b => b.onclick = () => { b.classList.remove('frappe'); void b.offsetWidth; b.classList.add('frappe') })
 </script>

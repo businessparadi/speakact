@@ -1,6 +1,7 @@
 ﻿# Outils pour tester /legacy sans l'installer ni ouvrir la barre. À charger avec « . tests\legacy-harness.ps1 ».
 # Le code testé est le vrai : il est lu dans les scripts, jamais recopié ici.
 
+$env:SPEAKACT_LANGUE = 'fr'   # les tests lisent les phrases du code ; l'anglais a ses propres tests (LegacyLangue)
 $script:dossierLegacy = Join-Path (Split-Path -Parent $PSScriptRoot) 'legacy'
 $script:prives = [Reflection.BindingFlags]'Instance, Static, Public, NonPublic'
 

@@ -2,6 +2,20 @@
 
 Newest first. Each entry: what was decided, and why.
 
+## 2027-01-01 — English first, and the product page alive
+
+- **Owner's request:** all of SpeakAct in English, French kept as a choice in the settings.
+- **A translation layer, not two apps.** The code keeps its French sentences as keys; `legacy/langue.en.json` holds the English.
+  Windows translate themselves when a text is set, so a new window can't forget. `LegacyLangue.Tests.ps1` fails when a sentence has no
+  English.
+- **The owner's cloned voice reads French only**, so English answers use a standard voice.
+- **Trading guide without AI.** "Wait", "Buy is possible" and "Sell is possible" come from the same rules as the order, with the price
+  that would change the answer. A link opens TradingView to look, never to act. Every order still waits for Enter.
+- **Motion when Windows asks for less.** The owner's PC has Windows animations off, and the old page froze. Videos are muted, start when
+  visible and have a pause button; the water moves more slowly; "Pause motion" stops everything.
+- **Credits.** The page and the README no longer name SkyCraft and Freefall, as the owner asked. Their MIT notices stay in
+  `THIRD_PARTY_NOTICES.md` and `LICENSE`, which the licence requires.
+
 ## 2026-12-31 — The phone can give orders (docs/10 J)
 
 - **Owner's request (2026-12-31):** speak on the phone and have the PC act as if they were in front of it, without a new app, in the

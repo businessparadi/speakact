@@ -11,6 +11,9 @@ function Install-SkyCraft {
     param([switch]$AvecWindows)
     $ErrorActionPreference = 'Stop'
     $ProgressPreference = 'SilentlyContinue'
+    # Les messages sont en anglais, sauf si l'utilisateur a choisi le francais dans les reglages de SpeakAct.
+    $Fr = try { [IO.File]::ReadAllText((Join-Path $env:LOCALAPPDATA 'SkyCraft\langue.txt')).Trim() -eq 'fr' } catch { $false }
+    function T($en, $fr) { if ($Fr) { $fr } else { $en } }
     [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
 
     $Version  = 'v0.3.0'
@@ -27,7 +30,7 @@ function Install-SkyCraft {
     if ($PSScriptRoot -and (Test-Path (Join-Path $PSScriptRoot 'skycraft.ps1'))) { $Local = $PSScriptRoot }
     # F8 : rien n'est telecharge depuis la branche main. Sans les fichiers locaux, on s'arrete avant tout le reste.
     if (-not $Local) {
-        throw 'Fichiers de SpeakAct introuvables a cote de install.ps1. Telecharge le zip d une version, decompresse-le, puis lance install.ps1 depuis ce dossier.'
+        throw (T "SpeakAct's files are missing next to install.ps1. Download the zip, unzip it, then run install.ps1 from that folder." 'Fichiers de SpeakAct introuvables a cote de install.ps1. Telecharge le zip d une version, decompresse-le, puis lance install.ps1 depuis ce dossier.')
     }
 
     function Step($t) { Write-Host ''; Write-Host "> $t" -ForegroundColor Magenta }
@@ -42,7 +45,7 @@ function Install-SkyCraft {
         $actual = (Get-FileHash -Algorithm SHA256 -LiteralPath $Chemin).Hash.ToLower()
         if ($Attendu -notmatch '^[0-9a-f]{64}$' -or $actual -ne $Attendu) {
             Remove-Item -LiteralPath $Chemin -Force
-            throw "Empreinte SHA-256 differente : MSI supprime, installation arretee. Attendu $Attendu, recu $actual"
+            throw "Wrong SHA-256 fingerprint: file deleted, installation stopped (MSI supprime, installation arretee). Expected $Attendu, got $actual"
         }
         $actual
     }
@@ -76,7 +79,7 @@ function Install-SkyCraft {
         $m = $null
         if ([Threading.Mutex]::TryOpenExisting('Local\SkyCraftCtrlEspace', [ref]$m)) {
             $m.Dispose()
-            throw 'Une barre SpeakAct est encore ouverte. Ferme-la (ou ferme ta session Windows), puis relance.'
+            throw (T "A SpeakAct bar is still open. Close it (or sign out of Windows), then try again." 'Une barre SpeakAct est encore ouverte. Ferme-la (ou ferme ta session Windows), puis relance.')
         }
     }
     function Get-RepoFile($name, $dest) {
@@ -95,7 +98,7 @@ function Install-SkyCraft {
         if ($AvecWindows) { $liens += $demarrage } else { $anciens += $demarrage }
         foreach ($a in $anciens) {
             if ((Test-Path -LiteralPath $a) -and $sh.CreateShortcut($a).Arguments -like '*SkyCraft*skycraft.ps1*') {
-                Remove-Item -LiteralPath $a -Force; Write-Host "  ancien raccourci retire : $a"
+                Remove-Item -LiteralPath $a -Force; Write-Host (T "  old shortcut removed: $a" "  ancien raccourci retire : $a")
             }
         }
         foreach ($lnk in $liens) {
@@ -111,45 +114,45 @@ function Install-SkyCraft {
     }
 
     Write-Host ''
-    Write-Host '  SpeakAct  -  Vous parlez. Il agit.' -ForegroundColor Magenta
-    if (-not [Environment]::Is64BitOperatingSystem) { throw 'SpeakAct demande un Windows 64 bits.' }
+    Write-Host (T "  SpeakAct  -  You speak. It acts." '  SpeakAct  -  Vous parlez. Il agit.') -ForegroundColor Magenta
+    if (-not [Environment]::Is64BitOperatingSystem) { throw (T "SpeakAct needs 64-bit Windows." 'SpeakAct demande un Windows 64 bits.') }
 
     # 1. Le moteur : Freefall officiel (MSI de la release GitHub, empreinte SHA-256 verifiee)
     $py = Find-Python
     if ($py) {
-        Step "Moteur Freefall deja installe ($py)"
+        Step (T "Engine already installed ($py)" "Moteur Freefall deja installe ($py)")
     } else {
-        Step "Telechargement du moteur Freefall $Version (MSI officiel, ~31 Mo)"
+        Step (T "Downloading the Freefall engine $Version (official MSI, about 31 MB)" "Telechargement du moteur Freefall $Version (MSI officiel, ~31 Mo)")
         $tmp = Join-Path $env:TEMP 'skycraft-install'
         New-Item -ItemType Directory -Force $tmp | Out-Null
         $msi = Join-Path $tmp $MsiName
         Invoke-WebRequest -UseBasicParsing -Uri "$Release/$MsiName" -OutFile $msi
         $actual = Assert-EmpreinteMsi $msi $MsiSha256
-        Write-Host "  Empreinte SHA-256 verifiee : $actual" -ForegroundColor Green
-        Step 'Installation du moteur (accepte la demande de Windows)'
+        Write-Host (T "  SHA-256 fingerprint checked: $actual" "  Empreinte SHA-256 verifiee : $actual") -ForegroundColor Green
+        Step (T "Installing the engine (say yes to Windows)" 'Installation du moteur (accepte la demande de Windows)')
         $p = Start-Process msiexec.exe -ArgumentList @('/i', "`"$msi`"", '/qb', '/norestart') -Verb RunAs -Wait -PassThru
-        if ($p.ExitCode -eq 1602) { throw 'Installation annulee.' }
-        if (@(0, 3010) -notcontains $p.ExitCode) { throw "L'installeur Freefall a renvoye le code $($p.ExitCode)." }
+        if ($p.ExitCode -eq 1602) { throw (T "Installation cancelled." 'Installation annulee.') }
+        if (@(0, 3010) -notcontains $p.ExitCode) { throw (T "The engine's installer returned code $($p.ExitCode)." "L'installeur Freefall a renvoye le code $($p.ExitCode).") }
         $py = Find-Python
-        if (-not $py) { throw "Freefall installe, mais son cerveau Python est introuvable (Freefall\brain\python\python.exe)." }
+        if (-not $py) { throw (T "The engine is installed, but its Python is missing (Freefall\brain\python\python.exe)." "Freefall installe, mais son cerveau Python est introuvable (Freefall\brain\python\python.exe).") }
         Write-Host "  OK : $py" -ForegroundColor Green
     }
 
     # 2. La barre SpeakAct (on arrete d'abord toute ancienne barre, sinon Ctrl+Espace serait deja pris)
-    Step "Installation de SpeakAct dans $Dir"
+    Step (T "Installing SpeakAct in $Dir" "Installation de SpeakAct dans $Dir")
     Stop-BarreSkyCraft (Join-Path $Dir 'barre.pid') | Out-Null; Stop-Veilleur
     Assert-AucuneBarre
     $sh = New-Object -ComObject WScript.Shell
     foreach ($old in @((Join-Path $Startup 'Freefall Ctrl+Espace.lnk'), (Join-Path $Programs 'Freefall Ctrl+Espace.lnk'))) {
         if (Test-Path $old) {
             $a = $sh.CreateShortcut($old).Arguments
-            if ($a -like '*barre-freefall.ps1*' -or $a -like '*raccourci-freefall.ps1*') { Remove-Item $old -Force; Write-Host "  ancienne barre retiree : $old" }
+            if ($a -like '*barre-freefall.ps1*' -or $a -like '*raccourci-freefall.ps1*') { Remove-Item $old -Force; Write-Host (T "  old bar removed: $old" "  ancienne barre retiree : $old") }
         }
     }
     New-Item -ItemType Directory -Force (Join-Path $Dir 'runs') | Out-Null
     Get-RepoFile 'skycraft.ps1' $Barre
     Get-RepoFile 'lanceur.py' (Join-Path $Dir 'lanceur.py')
-    foreach ($f in 'cible.py', 'reflexes.py', 'directs.py', 'remplacant.py', 'approbations.py', 'ordinaires.py', 'messages.py', 'marche.py', 'bourse.py', 'graphique.html', 'lightweight-charts.js', 'remplacant-opencode.js', 'concat.py', 'studio.py', 'voixoff.py', 'montage.py', 'realisateur.py', 'montage-guide.md', 'mission.txt', 'ecoute.py', 'install-voix.ps1', 'requirements-voix.txt') { Get-RepoFile $f (Join-Path $Dir $f) }
+    foreach ($f in 'cible.py', 'reflexes.py', 'directs.py', 'remplacant.py', 'approbations.py', 'ordinaires.py', 'messages.py', 'marche.py', 'bourse.py', 'graphique.html', 'lightweight-charts.js', 'remplacant-opencode.js', 'concat.py', 'studio.py', 'voixoff.py', 'montage.py', 'realisateur.py', 'montage-guide.md', 'mission.txt', 'mission.en.txt', 'langue.py', 'langue.en.json', 'ecoute.py', 'install-voix.ps1', 'requirements-voix.txt') { Get-RepoFile $f (Join-Path $Dir $f) }
     Get-RepoFile 'assets/skycraft-64.png' (Join-Path $Dir 'skycraft-64.png')
     Get-RepoFile 'assets/skycraft.ico' (Join-Path $Dir 'skycraft.ico')
     Get-RepoFile 'uninstall.ps1' (Join-Path $Dir 'uninstall.ps1')
@@ -158,43 +161,43 @@ function Install-SkyCraft {
         Get-RepoFile "assets/fonts/$f" (Join-Path $Dir "fonts\$f")
     }
     $cons = Join-Path $Dir 'consignes.txt'
-    if (Test-Path $cons) { Write-Host '  consignes.txt deja la : garde tel quel' }
+    if (Test-Path $cons) { Write-Host (T "  consignes.txt already there: kept as it is" '  consignes.txt deja la : garde tel quel') }
     else { Get-RepoFile 'consignes.txt' $cons }
 
     # 3. Reglages du moteur (seulement s'il n'y en a pas deja)
     $cfg = Join-Path $CfgDir 'config.toml'
-    if (Test-Path $cfg) { Step "config.toml existe deja : garde tel quel" }
+    if (Test-Path $cfg) { Step (T "config.toml already exists: kept as it is" "config.toml existe deja : garde tel quel") }
     else {
-        Step "Reglages du moteur ($cfg)"
+        Step (T "Engine settings ($cfg)" "Reglages du moteur ($cfg)")
         New-Item -ItemType Directory -Force $CfgDir | Out-Null
         Get-RepoFile 'config.toml' $cfg
     }
 
     # 4. Raccourcis : menu Demarrer, et demarrage avec Windows seulement si demande (F12)
-    if ($AvecWindows) { Step 'Raccourcis (menu Demarrer + demarrage avec Windows)' }
-    else { Step 'Raccourci (menu Demarrer ; ajoute -AvecWindows pour demarrer avec Windows)' }
+    if ($AvecWindows) { Step (T "Shortcuts (Start menu + start with Windows)" 'Raccourcis (menu Demarrer + demarrage avec Windows)') }
+    else { Step (T "Shortcut (Start menu; add -AvecWindows to start with Windows)" 'Raccourci (menu Demarrer ; ajoute -AvecWindows pour demarrer avec Windows)') }
     $ps = Join-Path $env:SystemRoot 'System32\WindowsPowerShell\v1.0\powershell.exe'
     $barreArgs = "-NoProfile -STA -ExecutionPolicy Bypass -WindowStyle Hidden -File `"$Barre`""
     Start-Process $ps -ArgumentList "$barreArgs -Preparer" -WindowStyle Hidden -Wait
     Set-RaccourcisSkyCraft -Startup $Startup -Programs $Programs -Dir $Dir -Barre $Barre -AvecWindows:$AvecWindows
 
     # 5. Lancement
-    Step 'Lancement de SpeakAct'
+    Step (T "Starting SpeakAct" 'Lancement de SpeakAct')
     Start-Process $ps -ArgumentList $barreArgs -WindowStyle Hidden
 
     Write-Host ''
-    Write-Host 'SpeakAct est pret.' -ForegroundColor Green
-    Write-Host '  Ctrl+Alt      = allumer SpeakAct et parler ; encore une fois : l eteindre'
-    Write-Host '  Ctrl+Espace   = ouvrir la barre pour ecrire'
-    Write-Host '  Ctrl+1 montage, Ctrl+2 trading, Ctrl+3 me remplacer, Ctrl+4 explique mon ecran, Ctrl+5 mon telephone (tout se change : rouage, Raccourcis)'
-    Write-Host '  Rouage        = modele local 100 % gratuit (sur ta machine), cle API (OpenRouter, Anthropic, OpenAI) ou compte Ollama'
-    Write-Host '  ?             = mode d emploi + modeles installes (bouton Supprimer)'
-    Write-Host '  Entree        = lancer ; avant un envoi, un paiement ou une suppression, il demande toujours'
-    Write-Host '  Memoire       = la tache suivante reprend la conversation ; + Nouvelle / Historique'
-    Write-Host '  Poignee       = en bas au centre, pour deplacer la barre'
-    Write-Host '  Ctrl+Espace pendant une tache, ou Echap deux fois = tout arreter'
+    Write-Host (T "SpeakAct is ready." 'SpeakAct est pret.') -ForegroundColor Green
+    Write-Host (T "  Ctrl+Alt      = turn SpeakAct on and speak; again: turn it off" '  Ctrl+Alt      = allumer SpeakAct et parler ; encore une fois : l eteindre')
+    Write-Host (T "  Ctrl+Space    = open the bar to type" '  Ctrl+Espace   = ouvrir la barre pour ecrire')
+    Write-Host (T "  Ctrl+1 video editing, Ctrl+2 trading, Ctrl+3 stand in for me, Ctrl+4 explain my screen, Ctrl+5 my phone (change them: gear, Shortcuts)" '  Ctrl+1 montage, Ctrl+2 trading, Ctrl+3 me remplacer, Ctrl+4 explique mon ecran, Ctrl+5 mon telephone (tout se change : rouage, Raccourcis)')
+    Write-Host (T "  Gear          = free local model (on your PC), API key (OpenRouter, Anthropic, OpenAI) or Ollama account" '  Rouage        = modele local 100 % gratuit (sur ta machine), cle API (OpenRouter, Anthropic, OpenAI) ou compte Ollama')
+    Write-Host (T "  ?             = guide + installed models (Delete button)" '  ?             = mode d emploi + modeles installes (bouton Supprimer)')
+    Write-Host (T "  Enter         = start; before sending, paying or deleting, it always asks" '  Entree        = lancer ; avant un envoi, un paiement ou une suppression, il demande toujours')
+    Write-Host (T "  Memory        = the next task continues the conversation; + New / History" '  Memoire       = la tache suivante reprend la conversation ; + Nouvelle / Historique')
+    Write-Host (T "  Handle        = bottom centre, to move the bar" '  Poignee       = en bas au centre, pour deplacer la barre')
+    Write-Host (T "  Ctrl+Space during a task, or Esc twice = stop everything" '  Ctrl+Espace pendant une tache, ou Echap deux fois = tout arreter')
     Write-Host ''
-    Write-Host 'Attention : l image de ton ecran part chez le fournisseur du modele (sauf modele local). Ferme ce qui est prive avant de lancer une tache.' -ForegroundColor Yellow
+    Write-Host (T "Careful: a picture of your screen goes to the model's provider (except with a local model). Close what is private before you start a task." 'Attention : l image de ton ecran part chez le fournisseur du modele (sauf modele local). Ferme ce qui est prive avant de lancer une tache.') -ForegroundColor Yellow
 }
 
 Install-SkyCraft -AvecWindows:$AvecWindows

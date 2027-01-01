@@ -107,7 +107,7 @@ Describe 'Fenêtre du remplaçant : prête en deux clics' {
     }
     It 'rien ne s''active et aucune modification n''est permise sans un clic ou un ordre de l''utilisateur' {
         $s = [IO.File]::ReadAllText((Join-Path $dossierLegacy 'skycraft.ps1'))
-        $s | Should -Match 'int heures = 2; bool modifier;'
+        $s | Should -Match 'Heures = \{ 1, 2, 4, 8, 12 \};'; $s | Should -Match 'duree\.Choix = 1;'; $s | Should -Match '"M''attendre", "Accepter"'; $s | Should -Match 'modifier \{ get \{ return fichiers\.Choix == 1; \} \}'
         ([regex]::Matches($s, '"activer \\""')).Count | Should -Be 2   # le bouton Activer, et « Continue le projet X » dit ou écrit par l'utilisateur
         ([regex]::Matches($s, 'Remplacant\.Continuer\(')).Count | Should -Be 1
         $s | Should -Match 'Equals\(m\["modifier"\], true\) \? " --modifier" : ""\), m != null'

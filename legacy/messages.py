@@ -33,6 +33,9 @@ import urllib.request
 from ctypes import wintypes
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import langue  # noqa: E402
+
 LIEN = Path(os.environ.get("APPDATA", ".")) / "SkyCraft" / "telegram.key"
 ATTENTE = LIEN.with_name("telegram-attente.key")
 CLE = re.compile(r"\d{6,12}:[\w-]{30,50}")
@@ -123,7 +126,7 @@ def envoyer(texte: str) -> int:
         raise Echec("Telegram n'est pas relié.")
     for essai in range(4):
         try:
-            return appeler(d["cle"], "sendMessage", chat_id=d["chat"], text=texte[:1500], link_preview_options={"is_disabled": True})["message_id"]
+            return appeler(d["cle"], "sendMessage", chat_id=d["chat"], text=langue.T(texte)[:1500], link_preview_options={"is_disabled": True})["message_id"]
         except ConnectionError:
             if essai == 3:
                 raise

@@ -9,6 +9,7 @@ from pathlib import Path
 
 os.environ["APPDATA"] = tempfile.mkdtemp()
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "legacy"))
+os.environ["SPEAKACT_LANGUE"] = "fr"  # ces essais lisent les phrases du code ; l'anglais : tests/langue.py
 import bourse  # noqa: E402
 import marche  # noqa: E402
 
@@ -320,6 +321,19 @@ def _():
         b.append((i * 14400000, o, max(o, c) * 1.003, min(o, c) * 0.997, c, 1.0))
     entier = marche.mesures(b)
     return all(marche.signal(entier, b, i) == marche.signal(marche.mesures(b[: i + 1]), b[: i + 1], i) and marche.zones(entier, b, i) == marche.zones(marche.mesures(b[: i + 1]), b[: i + 1], i) for i in range(210, 700, 7))
+
+
+@cas("le guide dit d'attendre, et le prix exact qui rend un trade possible est celui du signal")
+def _():
+    b = serie(400, 0.05)
+    b[-1] = (*b[-1][:4], b[-1][4] * 0.999, 1.0)
+    k = marche.mesures(b)
+    g = bourse.guider(b, marche.tendance(k, b, 399), None)
+    seuil = max(x[2] for x in b[-55:])
+    au_dessus = [*b, (b[-1][0] + 14400000, b[-1][4], seuil * 1.002, b[-1][4], seuil * 1.001, 1.0)]
+    dessous = [*b, (b[-1][0] + 14400000, b[-1][4], seuil, b[-1][4], seuil * 0.999, 1.0)]
+    signal = lambda x: marche.signal(marche.mesures(x), x, 400)
+    return g["etat"] == "attendre" and bourse.dire(seuil) in g["quand"][0] and signal(au_dessus) and not signal(dessous)
 
 
 @cas("rejouer le passé : le stop gagne en cas de doute, frais comptés")

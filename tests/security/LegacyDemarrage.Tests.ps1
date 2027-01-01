@@ -6,6 +6,8 @@ BeforeAll {
     $ast = [Management.Automation.Language.Parser]::ParseFile((Join-Path $legacy 'install.ps1'), [ref]$jetons, [ref]$erreurs)
     $fonction = $ast.Find({ param($n) $n -is [Management.Automation.Language.FunctionDefinitionAst] -and $n.Name -eq 'Set-RaccourcisSkyCraft' }, $true)
     if ($fonction) { . ([scriptblock]::Create($fonction.Extent.Text)) }
+    $traduire = $ast.Find({ param($n) $n -is [Management.Automation.Language.FunctionDefinitionAst] -and $n.Name -eq 'T' }, $true)
+    . ([scriptblock]::Create($traduire.Extent.Text))
     $cs = [IO.File]::ReadAllText((Join-Path $legacy 'installer\SkyCraftSetup.cs'))
 
     function New-Dossiers {

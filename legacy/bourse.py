@@ -29,6 +29,7 @@ import urllib.request
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import langue  # noqa: E402
 import marche  # noqa: E402
 from messages import lire, ranger  # noqa: E402
 
@@ -198,7 +199,7 @@ def bougies(inst: str, unite: str = "4H", n: int = 600) -> list[tuple]:
 def dire(x: float) -> str:
     """48163.3 -> « 48 163 » ; 0.12345 -> « 0,1235 »."""
     n = 0 if abs(x) >= 1000 else 2 if abs(x) >= 10 else 4
-    return f"{x:,.{n}f}".replace(",", " ").replace(".", ",")
+    return f"{x:,.{n}f}" if langue.code() == "en" else f"{x:,.{n}f}".replace(",", " ").replace(".", ",")
 
 
 def analyser(m: str) -> tuple[str, list[tuple], dict]:
@@ -220,11 +221,24 @@ def analyser(m: str) -> tuple[str, list[tuple], dict]:
     etapes.append(f"Élan (RSI) : {r:.0f} sur 100, " + ("déjà très monté." if r > 70 else "déjà très descendu." if r < 30 else "rien d'extrême."))
     etapes.append(f"Mouvement habituel : {dire(k['atr'][i])} par bougie de 4 heures. Un stop plus serré saute pour rien.")
     fin = ("Une cassure vient de se faire : je peux te préparer un trade." if s else "Je ne vois pas de trade à prendre maintenant. Attendre est aussi une décision.")
-    dessiner(m, b, k, z, etapes + [fin], s)
+    dessiner(m, b, k, z, etapes, s, guider(b, t, s))
     return f"{NOMS[m]} vaut {dire(prix)} dollars. " + etapes[0] + " " + " ".join(e.split(". ")[0].rstrip(".") + "." for e in etapes[1:3] if e[0] in "SR") + " " + fin, b, k
 
 
-def dessiner(m: str, b: list[tuple], k: dict, z: list[dict], etapes: list[str], ordre: dict | None) -> None:
+def guider(b: list[tuple], t: int, s: dict | None) -> dict:
+    """Quoi faire maintenant, en mots simples, et le prix exact qui changerait la réponse. Les mêmes règles que marche.signal."""
+    if s:
+        mot = "au-dessus du plus haut" if t > 0 else "sous le plus bas"
+        return {"etat": "achat" if t > 0 else "vente", "titre": "Achat possible" if t > 0 else "Vente possible", "texte": f"Le prix vient de fermer {mot} des 9 derniers jours, dans le sens de la tendance.",
+                "quand": [f"Entrer : vers {dire(s['entree'])}, seulement si tu appuies sur Entrée.", f"Sortir si ça va mal : {dire(s['stop'])}.", f"Sortir si ça va bien : {dire(s['objectif'])}."]}  # fmt: skip
+    if t == 0:
+        return {"etat": "attendre", "titre": "Attends", "texte": "La tendance n'est pas claire. Dans ce cas, je ne propose jamais de trade.", "quand": ["Je regarderai de nouveau à la prochaine bougie de 4 heures."]}
+    seuil = max(x[2] for x in b[-55:]) if t > 0 else min(x[3] for x in b[-55:])
+    return {"etat": "attendre", "titre": "Attends", "texte": "La tendance est là, mais le prix n'a pas encore cassé. Entrer maintenant, c'est deviner.",
+            "quand": [f"Si une bougie de 4 heures ferme {'au-dessus de' if t > 0 else 'sous'} {dire(seuil)}, {'un achat' if t > 0 else 'une vente'} devient possible."]}  # fmt: skip
+
+
+def dessiner(m: str, b: list[tuple], k: dict, z: list[dict], etapes: list[str], ordre: dict | None, guide: dict) -> None:
     """La page du graphique est un fichier local : rien n'écoute sur le réseau. Elle relit ces données toutes les 5 secondes."""
     d = DOSSIER / "graphique"
     d.mkdir(parents=True, exist_ok=True)
@@ -234,7 +248,9 @@ def dessiner(m: str, b: list[tuple], k: dict, z: list[dict], etapes: list[str], 
             shutil.copyfile(ici / f, d / f)
     v = b[-300:]
     donnees = {
-        "nom": NOMS[m], "heure": time.strftime("%H:%M"), "etapes": etapes,
+        "nom": NOMS[m], "heure": time.strftime("%H:%M"), "etapes": [langue.T(e) for e in etapes], "symbole": m, "prix": dire(b[-1][4]), "jour": round((b[-1][4] / b[-7][4] - 1) * 100, 2) if len(b) > 6 else 0,
+        "guide": {"etat": guide["etat"], "titre": langue.T(guide["titre"]), "texte": langue.T(guide["texte"]), "quand": [langue.T(q) for q in guide["quand"]]},
+        "mots": {x: langue.T(x) for x in ("moyenne 50", "moyenne 200", "support", "résistance", "entrée", "STOP", "OBJECTIF", "Bougies de 4 heures, lues à {}", "SpeakAct : le marché", "sur 24 heures", "Ce que je vois", "Les lignes", "Tu peux dire", "trade : je te prépare un ordre", "surveille : je te préviens au bon moment", "ferme : je prépare la sortie", "L'ordre part seulement avec ta touche Entrée.", "Voir sur TradingView", "le prix s'y est retourné vers le haut", "le prix y a buté", "la direction des derniers jours", "la direction de fond")}, "langue": langue.code(),
         "bougies": [{"time": x[0] // 1000, "open": x[1], "high": x[2], "low": x[3], "close": x[4]} for x in v],
         "e50": [{"time": x[0] // 1000, "value": y} for x, y in zip(v, k["e50"][-300:])],
         "e200": [{"time": x[0] // 1000, "value": y} for x, y in zip(v, k["e200"][-300:])],
@@ -517,12 +533,12 @@ def demander(phrase: str) -> dict:
     m = next((k for k, v in MONNAIES.items() if re.search(rf"\b(?:{v})\b", p)), None)
     if re.search(r"\b(?:ne|n')\s*\w+\s+(?:pas|rien|plus)\b|\bdo not\b|\bdon't\b", p):
         return {"texte": "D'accord, je ne fais rien."}
-    if re.search(r"\b(?:bilan|résultats?|combien j'ai|journal)\b", p):
+    if re.search(r"\b(?:bilan|résultats?|combien j'ai|journal|results?|how much (?:have|did) i)\b", p):
         return {"texte": etat()["texte"]}
-    if re.search(r"\b(?:arrête|stoppe|coupe)\w*\b.*\b(?:surveill\w*|veille|trad\w*)", p):
+    if re.search(r"\b(?:arrête|stoppe|coupe|stop)\w*\b.*\b(?:surveill\w*|veille|trad(?!es?\b)\w*|watch\w*)|\b(?:arrête|stoppe|coupe)\w*\b.*\btrad\w*", p):
         regler(veille=False)
         return {"texte": "Je ne surveille plus le marché. Les stops déjà posés restent en place."}
-    if re.search(r"\b(?:surveille|trade pour moi|cherche[- ]moi des trades)", p):
+    if re.search(r"\b(?:surveille|trade pour moi|cherche[- ]moi des trades|watch|trade for me)", p):
         cle_de(reglages()["compte"])
         regler(veille=True, vus={})
         return {"texte": "Je surveille six marchés, avec " + ("ton vrai argent" if reglages()["compte"] == "reel" else "de l'argent fictif") + ". Dès qu'une occasion se présente, je te la montre et tu décides avec Entrée."}

@@ -6,6 +6,9 @@
 
 function Uninstall-SkyCraft {
     $ErrorActionPreference = 'Stop'
+    # Les messages sont en anglais, sauf si l'utilisateur a choisi le francais dans les reglages de SpeakAct.
+    $Fr = try { [IO.File]::ReadAllText((Join-Path $env:LOCALAPPDATA 'SkyCraft\langue.txt')).Trim() -eq 'fr' } catch { $false }
+    function T($en, $fr) { if ($Fr) { $fr } else { $en } }
     $Dir     = Join-Path $env:LOCALAPPDATA 'SkyCraft'
     $Keys    = Join-Path $env:APPDATA 'SkyCraft'
     $Cfg     = Join-Path $env:USERPROFILE '.config\freefall\config.toml'
@@ -40,52 +43,52 @@ function Uninstall-SkyCraft {
         $m = $null
         if ([Threading.Mutex]::TryOpenExisting('Local\SkyCraftCtrlEspace', [ref]$m)) {
             $m.Dispose()
-            throw 'Une barre SpeakAct est encore ouverte. Ferme-la (ou ferme ta session Windows), puis relance.'
+            throw (T "A SpeakAct bar is still open. Close it (or sign out of Windows), then try again." 'Une barre SpeakAct est encore ouverte. Ferme-la (ou ferme ta session Windows), puis relance.')
         }
     }
 
-    Step 'Arret de SpeakAct'
+    Step (T "Stopping SpeakAct" 'Arret de SpeakAct')
     Stop-BarreSkyCraft (Join-Path $Dir 'barre.pid') | Out-Null; Stop-Veilleur
     Assert-AucuneBarre
 
-    Step 'Raccourcis'
+    Step (T "Shortcuts" 'Raccourcis')
     foreach ($lnk in @(foreach ($n in 'SpeakAct.lnk', 'SkyCraft.lnk') { foreach ($d in 'Startup', 'Programs', 'Desktop') { Join-Path ([Environment]::GetFolderPath($d)) $n } })) {
         if (Test-Path $lnk) {
             $t = (New-Object -ComObject WScript.Shell).CreateShortcut($lnk).Arguments
-            if ($t -like '*SkyCraft*skycraft.ps1*') { Remove-Item $lnk -Force; Write-Host "  supprime : $lnk" }
+            if ($t -like '*SkyCraft*skycraft.ps1*') { Remove-Item $lnk -Force; Write-Host (T "  removed: $lnk" "  supprime : $lnk") }
         }
     }
 
     # Entree « Applications installees » posee par SkyCraft-Setup.exe
     Remove-Item 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\SkyCraft' -Recurse -Force -ErrorAction SilentlyContinue
 
-    Step 'Reglages, historique des conversations et cles API chiffrees'
-    foreach ($d in @($Dir, $Keys)) { if (Test-Path $d) { Remove-Item $d -Recurse -Force; Write-Host "  supprime : $d" } }
+    Step (T "Settings, conversation history and encrypted API keys" 'Reglages, historique des conversations et cles API chiffrees')
+    foreach ($d in @($Dir, $Keys)) { if (Test-Path $d) { Remove-Item $d -Recurse -Force; Write-Host (T "  removed: $d" "  supprime : $d") } }
 
     if ((Test-Path $Cfg) -and ((Get-Content $Cfg -TotalCount 1) -like '*SkyCraft*')) {
-        Remove-Item $Cfg -Force; Write-Host "  supprime : $Cfg"
+        Remove-Item $Cfg -Force; Write-Host (T "  removed: $Cfg" "  supprime : $Cfg")
     } elseif (Test-Path $Cfg) {
-        Write-Host "  $Cfg n'a pas ete ecrit par install.ps1 : garde tel quel"
+        Write-Host (T "  $Cfg was not written by install.ps1: kept as it is" "  $Cfg n'a pas ete ecrit par install.ps1 : garde tel quel")
     }
 
     if ($env:FREEFALL_GARDER_MSI -eq '1') {
-        Step 'Freefall (programme officiel) garde, comme demande'
+        Step (T "Freefall (official program) kept, as asked" 'Freefall (programme officiel) garde, comme demande')
     } else {
         $app = Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\*',
                                'HKLM:\SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall\*',
                                'HKCU:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\*' -ErrorAction SilentlyContinue |
                Where-Object { $_.DisplayName -eq 'Freefall' -and $_.PSChildName -match '^\{[0-9A-Fa-f-]+\}$' } | Select-Object -First 1
         if ($app) {
-            Step "Desinstallation de Freefall $($app.DisplayVersion) (accepte la demande de Windows)"
+            Step (T "Removing Freefall $($app.DisplayVersion) (say yes to Windows)" "Desinstallation de Freefall $($app.DisplayVersion) (accepte la demande de Windows)")
             $p = Start-Process msiexec.exe -ArgumentList @('/x', $app.PSChildName, '/qb', '/norestart') -Verb RunAs -Wait -PassThru
-            if (@(0, 3010, 1605) -notcontains $p.ExitCode) { Write-Host "  msiexec a renvoye le code $($p.ExitCode)" -ForegroundColor Yellow }
+            if (@(0, 3010, 1605) -notcontains $p.ExitCode) { Write-Host (T "  msiexec returned code $($p.ExitCode)" "  msiexec a renvoye le code $($p.ExitCode)") -ForegroundColor Yellow }
         } else {
-            Step 'Freefall (programme officiel) deja absent'
+            Step (T "Freefall (official program) already gone" 'Freefall (programme officiel) deja absent')
         }
     }
     Write-Host ''
-    Write-Host 'Termine. Pense a supprimer ta cle API sur le site du fournisseur si tu ne t en sers plus.' -ForegroundColor Green
-    Write-Host 'Modeles locaux : ils restent sur ton disque tant que tu ne desinstalles pas Ollama (Parametres Windows > Applications).' -ForegroundColor Gray
+    Write-Host (T "Done. Delete your API key on the provider's site if you no longer use it." 'Termine. Pense a supprimer ta cle API sur le site du fournisseur si tu ne t en sers plus.') -ForegroundColor Green
+    Write-Host (T "Local models stay on your disk until you uninstall Ollama (Windows Settings > Apps)." 'Modeles locaux : ils restent sur ton disque tant que tu ne desinstalles pas Ollama (Parametres Windows > Applications).') -ForegroundColor Gray
 }
 
 Uninstall-SkyCraft

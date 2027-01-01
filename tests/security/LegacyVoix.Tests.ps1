@@ -142,7 +142,7 @@ Describe 'Il parle' {
         [Bouche]::Propre(('Une phrase entière. ' * 30)).Length | Should -BeLessThan 241
     }
     It 'sans voix installée, il le dit, et la question s''écrit' {
-        $b = New-Object Bouche $c, 'x'; $b.Fabriquer = [Func[string, byte[]]] { param($t) $null }; $script:r = $null
+        $b = New-Object Bouche $c, 'moteur-absent.exe'; $script:r = $null
         $b.Dire('Bonjour', [Action] {}, [Action[bool]] { param($d) $script:r = $d }); Attendre { $null -ne $script:r }; $script:r | Should -BeFalse
     }
 }

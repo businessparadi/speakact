@@ -1,6 +1,10 @@
 # Changelog
 
 ## Unreleased
+- SpeakAct speaks English by default: windows, voice, phone messages, installer, guide. French is one click away in the settings.
+- Legacy: stand-in, trading, phone, settings, shortcuts and help windows redrawn with cards, icons and the water blue.
+- Legacy: the trading chart fills the screen, says "Wait", "Buy is possible" or "Sell is possible", and lists the next steps. No AI needed.
+- Product page redone: living water, buttons that fill with a wave, one section per feature, videos that start alone, "Pause motion".
 - Product page in English and French (`site/`, written by `tools/site.py`), and a new README with real recordings.
 - `Install SpeakAct.cmd`: install with a double-click.
 - Legacy: the trading chart opens, and open trades are followed again. The bar was looking for both in the wrong folder.

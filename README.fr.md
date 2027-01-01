@@ -63,13 +63,16 @@
 | <kbd>Ctrl</kbd> <kbd>4</kbd> | Explique mon écran |
 | <kbd>Ctrl</kbd> <kbd>5</kbd> | Mon téléphone |
 
+<p align="center"><img src="docs/images/shortcuts.png" alt="La fenêtre des raccourcis" width="520"></p>
+
 Pour changer une touche : le rouage, puis « Raccourcis ». Si une vidéo joue, commence par « SpeakAct ».
 
 ## Claude continue pendant ton absence
 
 Écris la mission et pars. Quand Claude Code ou OpenCode pose une question, SpeakAct répond d'après ta note.
 
-<p align="center"><img src="docs/images/stand-in.png" alt="La fenêtre du remplaçant : projet, mission, durée" width="720"></p>
+<img src="docs/images/stand-in.webp" alt="Claude Code demande comment afficher les horaires, SpeakAct répond, Claude termine la page" width="100%">
+<p align="center"><sub>Vrai enregistrement. Les attentes sont accélérées.</sub></p>
 
 | Il peut accepter | Il t'attend toujours |
 |---|---|
@@ -92,6 +95,8 @@ S'il a un doute, il te demande, sur le PC ou sur Telegram.
 
 Dis « Bitcoin ». SpeakAct lit le marché en direct, trace le graphique et l'explique simplement, même quand la réponse est « pas de trade maintenant ».
 Pour passer un ordre, il se relie à BloFin, montre le stop et la perte possible, et **attend ta touche Entrée à chaque fois**.
+
+<p align="center"><img src="docs/images/trading-window.png" alt="La fenêtre de trading" width="560"></p>
 
 > [!WARNING]
 > Expérimental. Les ordres n'ont pas encore été essayés avec une vraie clé BloFin, et nos tests sur les prix passés ne prouvent aucun gain. Tu peux perdre de l'argent. Lis d'abord [docs/11-TRADING.md](docs/11-TRADING.md).
@@ -119,6 +124,8 @@ Windows peut montrer un avertissement bleu, car SpeakAct n'est pas encore signé
 
 Il te faut l'application gratuite Telegram sur ton téléphone et sur ton PC.
 
+<p align="center"><img src="docs/images/phone.png" alt="La fenêtre du téléphone : relier Telegram, puis choisir un code" width="520"></p>
+
 1. Sur le PC : le **rouage**, puis **Mon téléphone**.
 2. Clique sur **Ouvrir BotFather**. Envoie-lui `/newbot`, choisis un nom, puis un deuxième nom qui finit par `bot`.
 3. Il te donne une longue clé. Copie-la dans la fenêtre de SpeakAct et clique sur **Relier**. Dans Telegram, clique sur **Démarrer**.
@@ -130,7 +137,7 @@ La prochaine fois, appuie sur <kbd>Ctrl</kbd> <kbd>5</kbd>. Laisse le PC allumé
 <details>
 <summary>Ce que fait l'installateur, et comment enlever SpeakAct</summary>
 
-L'installateur télécharge le moteur Freefall et le refuse si son empreinte n'est pas celle écrite dans notre code. SpeakAct ne démarre pas avec Windows, sauf si tu le demandes. Pour l'enlever : **Paramètres > Applications**, ou `legacy/uninstall.ps1`.
+L'installateur télécharge un moteur open source et le refuse si son empreinte n'est pas celle écrite dans notre code. SpeakAct ne démarre pas avec Windows, sauf si tu le demandes. Pour l'enlever : **Paramètres > Applications**, ou `legacy/uninstall.ps1`.
 
 Un modèle local demande de préférence une carte graphique de 6 Go de mémoire ou plus. En dessous, utilise un modèle en ligne.
 
@@ -177,34 +184,32 @@ flowchart LR
   class F toi
 ```
 
-Quand il faut une IA, le travail passe par [Freefall](https://github.com/walidboulanouar/freefall), un moteur open source qui voit l'écran et agit dessus.
+Quand il faut une IA, le travail passe par un [moteur open source](THIRD_PARTY_NOTICES.md) qui voit l'écran et agit dessus.
 
 ## État et suite
 
-SpeakAct est un **aperçu**. Plus de 450 tests automatiques vérifient ses règles de sécurité et son fonctionnement.
+SpeakAct est un **aperçu**. Plus de 450 tests automatiques vérifient ses règles de sécurité et son fonctionnement. Ses fenêtres existent en anglais et en français : la langue se change dans les réglages.
 
 | Prêt à essayer | En cours | Plus tard |
 |---|---|---|
 | Conversation à la voix | 90 % de réussite sur dix vraies tâches, dix fois chacune | Applications Android et iPhone |
-| Une touche par fonction | Fenêtres en anglais | Installateur signé |
-| Remplaçant, montage vidéo | Publication de vidéos, YouTube d'abord | |
+| Une touche par fonction | Publication de vidéos, YouTube d'abord | Installateur signé |
+| Remplaçant, montage vidéo | | |
 | Téléphone et trading (expérimental) | | |
 
 ## Aller plus loin
 
 | | |
 |---|---|
-| [`legacy/`](legacy/README.md) | L'application Windows et son guide complet |
+| [`legacy/`](legacy/README.fr.md) | L'application Windows et son guide complet |
 | [`docs/`](docs) | Architecture, menaces étudiées et décisions |
 | [`tests/`](tests) | Tests de sécurité et de fonctionnement |
 | [CONTRIBUTING.md](CONTRIBUTING.md) | Comment travailler sur le code |
 
 Si SpeakAct te plaît, une étoile aide les autres à le trouver.
 
-## Crédits et licence
+## Licence
 
-[MIT](LICENSE). SpeakAct est construit sur [SkyCraft](https://github.com/AlanECE/skycraft) d'AlanECE et
-[Freefall](https://github.com/walidboulanouar/freefall) de Walid Boulanouar, tous deux MIT. Tous les crédits sont dans
-[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+[MIT](LICENSE).
 
 SpeakAct est indépendant. Il n'est affilié ni à OpenAI, ni à Anthropic, ni à Microsoft, ni à BloFin, ni à Telegram, ni à une autre entreprise citée ici.

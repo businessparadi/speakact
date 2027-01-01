@@ -20,7 +20,8 @@ The drop opens to ask or to answer, then closes again in the same place.
 | Contrast | aim 7:1 for text, 4.5:1 minimum for secondary text | WCAG AA, tested on 7 backgrounds |
 | Tint | smallest one that reaches the contrast (16% and up) | As transparent as legible allows |
 | Water | `#19C8D6` to `#0868D8`, light `#C9FFF4` | The bubble only |
-| Accent | violet `#9682FF` | Only the main button |
+| Accent | water blue `#0868D8`, border `#46A8F0`, hover `#0C7AE2` | Only the main button and the chosen option |
+| Light accent | `#7ADEE8` | Icons and good news on dark glass |
 | States | green done, amber question or doubt, red failed | Always with words, never colour alone |
 | Type | Figtree 9 / 9.5 / 12 / 14.5 | Already bundled (OFL) |
 | Shape | radius = half the height for bars, 22 to 28 for panels | A drop has no corners |

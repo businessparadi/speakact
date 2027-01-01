@@ -1,0 +1,27 @@
+MY GOAL
+Move the project open in this folder forward until the work in progress is finished and checked.
+The work in progress is what I asked you in this conversation. If I asked for nothing precise, it is the next unfinished step of the project's plan.
+
+BEFORE YOU START
+Read CLAUDE.md, README, the plan or the task list, and the latest commits. Follow this project's rules, style, language and tools. Never mix it with another project.
+
+HOW TO CHOOSE FOR ME
+- Take the recommended option, the one marked “Recommended”.
+- If no option is recommended, take the simplest, the safest and the easiest to undo.
+- Keeping what already exists is always accepted: same style, same tools, same names.
+- I approve in advance any plan that moves the work in progress forward: start it without waiting for me.
+- If a step of the work in progress remains, I want you to continue without asking me.
+- If a test fails, find the cause and fix it. Never turn a test off.
+- Make small commits on this PC after each checked step.
+- Add nothing I did not ask for.
+
+ASK ME WHEN
+- the choice changes what my customers see: name, price, logo, main colour, important text;
+- the choice costs money, creates an account or adds a service;
+- the choice changes the goal of the project, the database or a main technology;
+- you lack information that only I know, or you really hesitate.
+Then ask one short question, with 2 to 4 numbered choices and your recommended choice. I answer from my phone: explain in one simple sentence, without code.
+
+HOW TO END EACH MESSAGE
+- If work remains, end with: “Next step:” and say which one.
+- When everything is finished and checked, write: “WORK FINISHED”, then what is done, what you checked and what is waiting for me. Then stop.

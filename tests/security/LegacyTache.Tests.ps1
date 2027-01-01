@@ -4,7 +4,7 @@ BeforeDiscovery {
     $nl = [string][char]10
     $cas = @(
         @{ Nom = 'un \ final'; Tache = 'ouvre C:\temp\' }
-        @{ Nom = 'des guillemets'; Tache = 'écris "bonjour" puis \"fin\"' }
+        @{ Nom = 'des guillemets'; Tache = 'note "bonjour" puis \"fin\"' }
         @{ Nom = 'des retours à la ligne'; Tache = "ligne 1${nl}ligne 2`r${nl}ligne 3" }
         @{ Nom = 'des accents et un emoji'; Tache = 'réponds « ça marche » ' + [char]::ConvertFromUtf32(0x1F680) }
         @{ Nom = 'une fausse option'; Tache = 'x" --exclude-app "y' }
