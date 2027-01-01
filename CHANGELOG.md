@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- Stand-in: it decides through OpenRouter by default, no longer through the user's Claude plan (see `docs/DECISIONS.md`).
 - Security review of 2027-01-01. Stand-in: `sort -o`, `uniq a b` and similar could write a file, even outside the project, as
   if they only read; they now wait for the user. With "change files" on, the agent can no longer touch what controls it or runs
   by itself (`.opencode`, `.mcp.json`, `CLAUDE.local.md`, `.vscode`, `.husky`, `.npmrc`, names ending with a dot). Windows

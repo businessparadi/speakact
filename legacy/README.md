@@ -93,7 +93,7 @@ The model must **see images**. On [openrouter.ai/models](https://openrouter.ai/m
 
 ### My ChatGPT or Claude subscription?
 
-Not for controlling the screen. The engine refuses ChatGPT sign-in on Windows, because it can't check there who owns its sign-in files. Anthropic does not allow other apps to use a Claude subscription. The stand-in is different: it runs your own Claude Code, with your own account.
+Not for controlling the screen. The engine refuses ChatGPT sign-in on Windows, because it can't check there who owns its sign-in files. Anthropic does not allow other apps to use a Claude subscription. The stand-in opens your normal Claude Code window, and decides with your OpenRouter key. Without a key, every question waits for you. OpenRouter receives your mission and the agent's last message, with keys hidden.
 
 ## Use it
 

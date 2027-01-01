@@ -39,7 +39,7 @@ Describe 'Remplaçant dans Claude Code' {
         @{ Nom = 'supprime après copie, et remet à l''identique' }
         @{ Nom = 'suppression douteuse : attend, sans laisser de copie' }
         @{ Nom = 'copie abîmée : ne remet rien' }
-        @{ Nom = 'décide avec l''abonnement, OpenRouter en secours' }
+        @{ Nom = 'décide avec OpenRouter, avec l''abonnement seulement si choisi', 'garde-fous : l''agent ne les change pas', 'faux claude.exe dans le projet : ignoré' }
     ) {
         if (-not $script:essais) { $script:essais = @(& (& (Join-Path $PSScriptRoot '..\get-freefall-python.ps1')) -I -B -X utf8 (Join-Path $PSScriptRoot '..\remplacant.py') | ForEach-Object { ConvertFrom-Json $_ }) }
         $l = @($script:essais | Where-Object nom -eq $Nom); $l.Count | Should -Be 1

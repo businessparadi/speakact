@@ -72,7 +72,7 @@ Newest first. Each entry: what was decided, and why.
   holds: the screen agent never drives a trading site, and trading words stay serious for it.
 - **Fixed rules, no AI, choose the trade.** They can be replayed on the past. Four years of prices made us drop the bounce on
   support, which loses after fees. The breakout kept is not proven either, and the owner is told.
-- **No VPN** to get round a country block (owner's idea on 2026-12-30): it breaks the platform's terms and can freeze the money.
+- **No VPN** to get round a country block: it breaks the platform's terms and can freeze the money.
 - **The chart is a local file** opened in Edge, refreshed from a data file: no network listener (rule 7).
 
 
@@ -467,3 +467,13 @@ Newest first. Each entry: what was decided, and why.
 - **Accepted limit:** a test or build command runs the project's own code, which the agent may have written. Running the
   stand-in on a project means trusting that project.
 - **Not covered:** no outside audit, and the release is not signed yet (`docs/05`).
+
+## 2027-01-01 — The stand-in decides through OpenRouter by default
+
+- **Checked before publishing,** as planned on 2026-12-28. [Anthropic's terms](https://code.claude.com/docs/en/legal-and-compliance)
+  do not let third-party developers "route requests through Free, Pro, Max, or Ultra plan credentials on behalf of their users".
+  Running the user's own `claude -p` is not named, so we take the safe reading.
+- **Without an OpenRouter key, every question goes to the user.** Opening a normal Claude Code window is unchanged: it is the
+  unmodified program, and the user signs in there themselves.
+- **Personal choice, off by default:** a file `decider-avec-claude.txt` in `%LOCALAPPDATA%\SkyCraft\remplacant` uses the
+  user's own Claude Code instead, on their own PC.

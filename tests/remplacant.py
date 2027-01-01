@@ -280,12 +280,16 @@ def copie_abimee():
 
 
 def decideur():
-    """L'abonnement d'abord, sans aucun outil ; OpenRouter seulement s'il ne répond pas."""
+    """OpenRouter. L'abonnement Claude, sans aucun outil, seulement si l'utilisateur l'a choisi ; OpenRouter s'il ne répond pas."""
     vus = []
     garde = r.demander_a_claude, r.demander_a_openrouter, r.abonnement
     r.abonnement = lambda: "claude.exe"
     r.demander_a_claude = lambda *a: vus.append("claude") or {"decision": "wait"}
     r.demander_a_openrouter = lambda *a: vus.append("openrouter") or {"decision": "wait"}
+    p = Projet()  # un dossier à lui : jamais le vrai réglage de ce PC
+    choix = Path(p.t.name) / "etat" / r.AVEC_CLAUDE
+    DEMANDER(NOTE, "x", "{}")
+    choix.write_text("")
     DEMANDER(NOTE, "x", "{}")
 
     def panne(*_a):
@@ -294,7 +298,7 @@ def decideur():
     r.demander_a_claude = panne
     DEMANDER(NOTE, "x", "{}")
     r.demander_a_claude, r.demander_a_openrouter, r.abonnement = garde
-    assert vus == ["claude", "openrouter"], vus
+    assert vus == ["openrouter", "claude", "openrouter"], vus
 
 
 def projet_avec_scripts(**e):
@@ -839,7 +843,7 @@ ESSAIS = {
     "téléphone : prévient même sans réseau pour décider": tel_decision_en_panne, "écritures en même temps": ecritures_en_meme_temps, "téléphone : réveille Claude": tel_fin_de_tour, "téléphone : réglé sur le PC": tel_repondu_sur_pc, "téléphone : deux projets": tel_deux_projets, "téléphone : OpenCode": tel_opencode,
     "OpenCode : questions et fin de tour": opencode_repond, "ses fichiers restent hors des commits": cache_a_git, "téléphone : phrases fixes, sans secret ni rafale": telephone, "téléphone : seul le bon compte est relié": telegram_relie, "OpenCode : en panne, demande": opencode_en_panne,
     "installe dans le projet, rien d'autre": installations, "paquet louche : prévient": paquets_louches, "supprime après copie, et remet à l'identique": suppressions,
-    "suppression douteuse : attend, sans laisser de copie": suppressions_refusees, "copie abîmée : ne remet rien": copie_abimee, "décide avec l'abonnement, OpenRouter en secours": decideur,
+    "suppression douteuse : attend, sans laisser de copie": suppressions_refusees, "copie abîmée : ne remet rien": copie_abimee, "décide avec OpenRouter, avec l'abonnement seulement si choisi": decideur,
     "répond avec une option de la question": bon, "citation absente de la mission : attend": citation_inventee,
     "option inventée : attend": option_inventee, "dit de continuer": continuer, "envoyer, publier, supprimer : jamais": reserve,
     "ne tourne pas en rond": boucle, "mission finie : se tait": finie, "travail en cours : se tait": travaille_encore,

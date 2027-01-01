@@ -44,6 +44,9 @@ REPONSES_MAX = 30  # par mission
 ENVOIS_MAX = 20  # messages par heure sur le téléphone
 SUITE_MAX = 6  # réponses de suite sans que Claude utilise un outil : il tourne en rond
 DOSSIER = Path(os.environ.get("LOCALAPPDATA", ".")) / "SkyCraft" / "remplacant"
+# Décider avec l'abonnement Claude de l'utilisateur : seulement s'il a créé ce fichier lui-même. Anthropic n'autorise pas une
+# application distribuée à faire passer ses demandes par l'abonnement de ses utilisateurs (docs/DECISIONS.md, 2027-01-01).
+AVEC_CLAUDE = "decider-avec-claude.txt"
 AGENT = "Claude"  # « OpenCode » quand c'est lui qui appelle
 
 # Jamais décidé à la place de l'utilisateur (docs/10, D1 à D4), quoi qu'en dise la note de mission.
@@ -196,7 +199,7 @@ def demander(note: str, agent: str, forme: str) -> dict:
     """Moins d'une minute en tout : Claude Code coupe notre hook à 90 s, et l'utilisateur ne serait alors pas prévenu."""
     consigne = REGLES + "\nShape: " + forme
     situation = f"MISSION NOTE:\n{masquer(note)}\n\n<agent>\n{masquer(agent).replace('</agent>', '')}\n</agent>"
-    if programme := abonnement():
+    if (DOSSIER / AVEC_CLAUDE).is_file() and (programme := abonnement()):
         with contextlib.suppress(OSError, ValueError, KeyError, TypeError, subprocess.SubprocessError):
             return demander_a_claude(programme, consigne, situation)
     try:
